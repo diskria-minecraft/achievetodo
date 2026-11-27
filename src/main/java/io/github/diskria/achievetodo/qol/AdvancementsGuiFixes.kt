@@ -5,9 +5,10 @@ import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Tree
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Widget
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.utils.minecraft
+import io.github.diskria.achievetodo.utils.tab
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
 import io.github.diskria.lapis.annotations.Origin
@@ -129,8 +130,6 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
 @KMixin<AdvancementWidget>(Side.Client)
 abstract class AdvancementWidgetFixes {
 
-    private val advancementsScreen get() = minecraft.gui.screen() as? AdvancementsScreen
-
     @WrapOperation(
         method = ["extractConnectivity"],
         at = [
@@ -151,13 +150,13 @@ abstract class AdvancementWidgetFixes {
         name = ["topSide"],
         at = [At(value = "STORE")]
     )
-    fun fixHoverOutOfScreen(
+    fun AdvancementWidget.fixHoverOutOfScreen(
         originalTopMode: Boolean,
         @Local(name = ["titleTop"]) titleTop: Int,
         @Local(name = ["titleBarBottom"]) titleBarBottom: Int,
         @Local(name = ["descriptionHeight"]) descriptionHeight: Int,
     ): Boolean {
-        val screen = advancementsScreen
+        val screen = tab?.screen
         val finalTopMode = if (screen != null) {
             val tooltipBottom = titleBarBottom + descriptionHeight
             val tooltipTop = titleTop - descriptionHeight

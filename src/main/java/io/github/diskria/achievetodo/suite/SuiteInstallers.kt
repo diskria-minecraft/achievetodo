@@ -9,7 +9,6 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.calcSha256OrNull
-import io.github.diskria.achievetodo.extensions.extractNestedZip
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.client.Minecraft
@@ -33,14 +32,14 @@ import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Coerce
 import java.net.URI
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.util.function.Consumer
 import java.util.function.Function
+import java.util.zip.ZipFile
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteIfExists
-import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.moveTo
+import kotlin.io.path.*
 
 object SuiteInstallers {
 
@@ -250,6 +249,19 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
                     result.accept(component.installedPack() ?: component.missingPack)
                 }
             }
+
+            private fun extractNestedZip(from: Path, to: Path): Boolean = runCatching {
+                ZipFile(from.toFile()).use { outerZip ->
+                    val nestedZipEntry = outerZip.entries().asSequence().singleOrNull {
+                        !it.isDirectory && it.name.endsWith(".zip", ignoreCase = true)
+                    } ?: return false
+                    outerZip.getInputStream(nestedZipEntry).use { nested ->
+                        to.outputStream(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)
+                            .use { extracted -> nested.copyTo(extracted) }
+                    }
+                    true
+                }
+            }.isSuccess
         }
     }
 

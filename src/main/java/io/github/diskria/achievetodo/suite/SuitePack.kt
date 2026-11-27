@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.resource.v1.ResourceLoader
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.server.packs.PackLocationInfo
@@ -26,7 +27,7 @@ object SuitePack {
     const val PATH = ".${AchieveToDoMod.ID}/$NAME"
 
     val id = AchieveToDoMod.getIdentifier(NAME)
-    val coloredName = AchieveToDoMod.COLORED_NAME.copy().append(" ").append(NAME.capitalized())
+    val coloredName = AchieveToDoMod.COLORED_NAME.append(CommonComponents.space()).append(NAME.capitalized())
     val dir by lazy { FabricLoader.getInstance().gameDir / PATH }
 
     fun init() {

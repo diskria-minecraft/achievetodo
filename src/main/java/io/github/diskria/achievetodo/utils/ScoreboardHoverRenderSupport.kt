@@ -3,6 +3,8 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.extensions.scaledMouseX
+import io.github.diskria.achievetodo.extensions.scaledMouseY
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
 import io.github.diskria.lapis.annotations.Side
@@ -10,6 +12,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.Hud
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import org.spongepowered.asm.mixin.injection.At
@@ -27,7 +30,7 @@ abstract class ScoreboardSidebarHoverSupport {
             ordinal = 0
         )]
     )
-    fun supportTitleHover(
+    fun supportHoveredTitle(
         graphics: GuiGraphicsExtractor,
         font: Font,
         text: Component,
@@ -37,12 +40,12 @@ abstract class ScoreboardSidebarHoverSupport {
         op: Op<Unit>
     ) {
         op(graphics, font, text, x, y, color, dropShadow)
-        if (minecraft.gui.screen() == null || minecraft.mouseHandler.isMouseGrabbed) return
-        val mouseX = minecraft.mouseHandler.getScaledXPos(minecraft.window).toInt()
-        val mouseY = minecraft.mouseHandler.getScaledYPos(minecraft.window).toInt()
+        if (minecraft.gui.screen() !is ChatScreen) return
+        val mouseX = minecraft.scaledMouseX
+        val mouseY = minecraft.scaledMouseY
         val textWidth = font.width(text)
         val textHeight = font.lineHeight
-        if (mouseX in x..(x + textWidth) && mouseY in y..(y + textHeight)) {
+        if (mouseX in x..<(x + textWidth) && mouseY in y..<(y + textHeight)) {
             val hoverComponent = (text.style.hoverEvent as? HoverEvent.ShowText)?.value ?: return
             graphics.setTooltipForNextFrame(font, hoverComponent, mouseX, mouseY)
         }

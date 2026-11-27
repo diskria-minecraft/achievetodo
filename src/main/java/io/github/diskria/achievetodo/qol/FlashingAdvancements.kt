@@ -9,8 +9,7 @@ import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.extensions.isSearchResultsRoot
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Widget
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.utils.getWidget
 import io.github.diskria.achievetodo.utils.scrollTo
 import io.github.diskria.lapis.annotations.*
@@ -125,7 +124,6 @@ abstract class FlashingAdvancementTab {
         @Local(name = ["widget"]) widget: AdvancementWidget,
     )
     fun AdvancementTab.waitFlashingHovered(original: Boolean): Boolean {
-        if (rootAdvancement.isSearchResultsRoot) return original
         val flashingId = screen.flashingWidget?.advancement?.id ?: return original
         if (widget.advancement.id != flashingId) return false
         if (original) screen.stopFlashing()

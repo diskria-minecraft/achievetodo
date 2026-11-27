@@ -1,7 +1,6 @@
 package io.github.diskria.achievetodo.extensions
 
 import io.github.diskria.achievetodo.AchieveToDoMod
-import io.github.diskria.achievetodo.qol.SearchableAdvancementsScreen
 import net.minecraft.advancements.*
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
@@ -12,13 +11,8 @@ import kotlin.jvm.optionals.getOrNull
 val AdvancementNode.isDisplayable: Boolean
     get() = advancement().display.isPresent
 
-val AdvancementHolder.isSearchResultsRoot: Boolean
-    get() = id == SearchableAdvancementsScreen.ROOT_ADVANCEMENT_ID
-
 val AdvancementHolder.isAbility: Boolean
     get() = id.namespace == AchieveToDoMod.ID && id.path.startsWith("ability/")
-
-val AdvancementNode.isVisible: Boolean get() = getVisibleDisplay() != null
 
 fun AdvancementNode.getVisibleDisplay(): DisplayInfo? =
     advancement().display.getOrNull()
@@ -41,8 +35,3 @@ fun AdvancementNode.child(holder: AdvancementHolder, block: AdvancementNode.() -
 
 fun ClientAdvancements.getProgressFor(id: Identifier): AdvancementProgress? =
     this[id]?.let { progress()[it] }
-
-fun ClientAdvancements.nodesWithProgress(): Sequence<Pair<AdvancementNode, AdvancementProgress>> =
-    tree().nodes().asSequence().mapNotNull { node ->
-        progress()[node.holder()]?.let { node to it }
-    }

@@ -1,17 +1,15 @@
 package io.github.diskria.achievetodo.suite
 
-import io.github.diskria.achievetodo.extensions.EmptyPackResourcesSupplier
 import io.github.diskria.achievetodo.extensions.createPackMetadata
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
-import net.minecraft.server.packs.FilePackResources
-import net.minecraft.server.packs.PackLocationInfo
-import net.minecraft.server.packs.PackSelectionConfig
-import net.minecraft.server.packs.PackType
+import net.minecraft.server.packs.*
+import net.minecraft.server.packs.metadata.MetadataSectionType
 import net.minecraft.server.packs.repository.Pack
 import net.minecraft.server.packs.repository.Pack.Position
 import net.minecraft.server.packs.repository.PackSource
 import java.util.*
+import java.util.stream.Stream
 import kotlin.io.path.div
 
 data class SuiteComponent(
@@ -66,6 +64,19 @@ data class SuiteComponent(
             override val sha256: String,
             val unzipMeSha256: String,
         ) : Download
+    }
+
+    private object EmptyPackResourcesSupplier : Pack.ResourcesSupplier {
+
+        override fun openMetadata(location: PackLocationInfo): PackMetadataResources = object : PackMetadataResources {
+            override fun location() = location
+            override fun getRootResource(vararg pathSegments: String) = null
+            override fun <T : Any> getMetadataSection(metadataSerializer: MetadataSectionType<T>) = null
+            override fun close() {}
+        }
+
+        override fun openResources(location: PackLocationInfo, metadata: Pack.Metadata): Stream<PackResources> =
+            Stream.empty()
     }
 
     companion object {

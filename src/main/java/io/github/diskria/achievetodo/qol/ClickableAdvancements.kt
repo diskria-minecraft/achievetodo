@@ -11,9 +11,10 @@ import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.resources.Identifier
 import javax.lang.model.element.Modifier.PRIVATE
 
-typealias AdvancementClickListener = () -> Unit
+typealias AdvancementClickListener = (id: Identifier) -> Unit
 
 @KMixin<AdvancementsScreen>(Side.Client)
 abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScreen) {
@@ -28,7 +29,7 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     @Extension
     fun onWidgetHovered(tab: AdvancementTab, widget: AdvancementWidget) {
         if (hoveredInTab === tab && hoveredWidget === widget) return
-        val listener = screen.resolveAdvancementClickListener(tab, widget)
+        val listener = screen.resolveGridSearchResultClickListener(tab)
         if (listener != null) {
             hoveredInTab = tab
             hoveredWidget = widget
@@ -95,8 +96,9 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             val clicked = clickedWidget
             val listener = onClickListener
             if (hovered != null && clicked != null && listener != null) {
-                if (clicked.advancement.id == hovered.advancement.id) {
-                    listener()
+                val clickedId = clicked.advancement.id
+                if (clickedId == hovered.advancement.id) {
+                    listener(clickedId)
                 }
             }
             resetWidgetClick()

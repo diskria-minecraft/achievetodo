@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.*
 import io.github.diskria.achievetodo.utils.itemTempAlpha
 import io.github.diskria.achievetodo.utils.parent
+import io.github.diskria.achievetodo.utils.tab
 import io.github.diskria.lapis.annotations.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
@@ -23,7 +24,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
-import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
@@ -207,7 +207,7 @@ abstract class AdvancementTabFog(@Origin val tab: AdvancementTab) {
     @WrapMethod(method = ["addWidget"])
     fun onAddWidget(widget: AdvancementWidget, op: Op<Unit>) {
         op(widget)
-        if (tab.rootAdvancement.isSearchResultsRoot || widget.advancement.isFogHint) return
+        if (tab.isGridSearchResults || widget.advancement.isFogHint) return
         widget.parent?.rebuildFogHints(tab)
         widget.attachFogHintsToParent(tab)
     }
@@ -256,7 +256,8 @@ abstract class AdvancementWidgetFogHintChildren(@Origin val widget: AdvancementW
 @KMixin<AdvancementWidget>(Side.Client)
 abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementWidget) {
 
-    private val isFogHint get() = widget.advancement.isFogHint
+    @Extension
+    val isFogHint: Boolean get() = widget.advancement.isFogHint
 
     @WrapOperation(
         method = ["extractConnectivity"],
@@ -270,7 +271,7 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
     fun drawHorizontalZebra(graphics: GuiGraphicsExtractor, x0: Int, x1: Int, y: Int, color: Int, op: Op<Unit>) {
         if (!isFogHint) return op(graphics, x0, x1, y, color)
         if (isBorderPass) return
-        (minOf(x0, x1)..maxOf(x0, x1)).forEach { x -> drawChessboardCell(graphics, x, y, offsetX, offsetY) }
+        (minOf(x0, x1)..maxOf(x0, x1)).forEach { x -> graphics.drawChessboardCell(x, y, offsetX, offsetY) }
     }
 
     @WrapOperation(
@@ -285,7 +286,7 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
     fun drawVerticalZebra(graphics: GuiGraphicsExtractor, x: Int, y0: Int, y1: Int, color: Int, op: Op<Unit>) {
         if (!isFogHint) return op(graphics, x, y0, y1, color)
         if (isBorderPass) return
-        (minOf(y0, y1)..maxOf(y0, y1)).forEach { y -> drawChessboardCell(graphics, x, y, offsetX, offsetY) }
+        (minOf(y0, y1)..maxOf(y0, y1)).forEach { y -> graphics.drawChessboardCell(x, y, offsetX, offsetY) }
     }
 
     @WrapWithCondition(
@@ -312,20 +313,23 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
     )
     fun fadeFogHintItem(graphics: GuiGraphicsExtractor, itemStack: ItemStack, itemX: Int, itemY: Int, op: Op<Unit>) {
         if (!isFogHint) return op(graphics, itemStack, itemX, itemY)
-        graphics.itemTempAlpha = 0.45f
+        graphics.itemTempAlpha = 0.5f
         try {
             op(graphics, itemStack, itemX, itemY)
         } finally {
             graphics.itemTempAlpha = null
         }
-        val screen = minecraft.gui.screen() as? AdvancementsScreen ?: return
-        val mouseX = minecraft.mouseHandler.getScaledXPos(minecraft.window).toInt()
-        val mouseY = minecraft.mouseHandler.getScaledYPos(minecraft.window).toInt()
-        val relativeMouseX = mouseX - screen.treeX
-        val relativeMouseY = mouseY - screen.treeY
-        val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
-        if (relativeMouseX in itemX..(itemX + itemSize) && relativeMouseY in itemY..(itemY + itemSize)) {
-            graphics.setTooltipForNextFrame(minecraft.font, Component.literal("???"), mouseX, mouseY)
+        val screen = widget.tab?.screen ?: return
+        if (screen.activeSearchMode == AdvancementsSearchMode.TREE || screen.flashingWidget != null) return
+        val mouseX = minecraft.scaledMouseX
+        val mouseY = minecraft.scaledMouseY
+        val treeX = screen.treeX
+        val treeY = screen.treeY
+        if (mouseX in treeX..<(treeX + screen.treeWidth) && mouseY in treeY..<(treeY + screen.treeHeight)) {
+            val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
+            if (mouseX - treeX in itemX..<(itemX + itemSize) && mouseY - treeY in itemY..<(itemY + itemSize)) {
+                graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
+            }
         }
     }
 
@@ -333,13 +337,17 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
     fun disableFogHintHover(offsetX: Int, offsetY: Int, mouseX: Int, mouseY: Int, op: Op<Boolean>) =
         !isFogHint && op(offsetX, offsetY, mouseX, mouseY)
 
-    private fun drawChessboardCell(graphics: GuiGraphicsExtractor, px: Int, py: Int, offsetX: Int, offsetY: Int) {
-        val isWhiteCell = ((px - offsetX) + (py - offsetY)).isEven()
-        graphics.fill(px, py, px + 1, py + 1, if (isWhiteCell) CommonColors.WHITE else CommonColors.BLACK)
-    }
-
     @KShadow(PRIVATE, FINAL)
     abstract val minecraft: Minecraft
+
+    companion object {
+        private val NO_SPOILERS = Component.literal("???")
+    }
 }
 
 val AdvancementHolder.isFogHint get() = id.namespace == AdvancementsFogHint.ID_NAMESPACE
+
+fun GuiGraphicsExtractor.drawChessboardCell(px: Int, py: Int, offsetX: Int, offsetY: Int) {
+    val isWhiteCell = ((px - offsetX) + (py - offsetY)).isEven()
+    fill(px, py, px + 1, py + 1, if (isWhiteCell) CommonColors.WHITE else CommonColors.BLACK)
+}

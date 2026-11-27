@@ -5,9 +5,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.config.ModServerConfig
 import io.github.diskria.achievetodo.extensions.Op
+import io.github.diskria.achievetodo.extensions.getVisibleDisplay
 import io.github.diskria.achievetodo.extensions.hasAnyDone
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.extensions.isVisible
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
 import io.github.diskria.lapis.annotations.Side
@@ -51,13 +51,14 @@ abstract class AdvancementsRevealer {
         )
         fun resolveTabReveal(isDone: Predicate<*>, node: Any, op: Op<Boolean>): Boolean {
             if (op(isDone, node)) return true
-            val revealMode = revealMode ?: return false
+            val revealMode = revealMode
             if (node !is AdvancementNode) return false
             val rootNode = node.root()
+            val display = node.getVisibleDisplay()
             return when {
                 rootNode.holder().id.toString() == "blazeandcave:bacap/root" -> true
                 node.holder().id.toString() == "blazeandcave:technical/you_are_a_big_cheater" -> op(isDone, rootNode)
-                !node.isVisible -> false
+                display == null || display.hidden -> false
                 revealMode == -1 -> rootNode.hasAnyDone { op(isDone, it) }
                 else -> revealMode == -2
             }
@@ -77,7 +78,7 @@ abstract class AdvancementTabsRevealer {
     )
     fun revealTab(progress: AdvancementProgress, op: Op<Boolean>): Boolean {
         if (op(progress)) return true
-        val revealMode = revealMode ?: return false
+        val revealMode = revealMode
         if (revealMode == -2 && advancement.value.isRoot) {
             markForVisibilityUpdate(advancement)
         }

@@ -49,10 +49,11 @@ class AchieveToDoMod : ModInitializer {
 
         fun lerpBrandColor(factor: Float): Int = ARGB.srgbLerp(factor, COLOR_BLUE, COLOR_YELLOW)
 
-        val COLORED_NAME by lazy {
-            val mid = NAME.lastIndex / 2f
-            NAME.toBrandGradientComponent { index -> 1f - abs(index - mid) / mid }
-        }
+        val COLORED_NAME: MutableComponent
+            get() {
+                val mid = NAME.lastIndex / 2f
+                return NAME.toBrandGradientComponent { index -> 1f - abs(index - mid) / mid }
+            }
 
         val server = AchieveToDoServer()
         val logger: Logger = LoggerFactory.getLogger(NAME)

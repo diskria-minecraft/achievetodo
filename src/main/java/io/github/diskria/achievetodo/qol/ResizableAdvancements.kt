@@ -4,15 +4,15 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.platform.cursor.CursorType
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.extensions.toEven
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Tab
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Tree
-import io.github.diskria.achievetodo.qol.AdvancementsGuiConstants.Window
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.ReusablePixel
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Window
 import io.github.diskria.achievetodo.utils.invalidateCentered
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
@@ -24,16 +24,13 @@ import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.texture.SpriteContents
-import net.minecraft.client.renderer.texture.TextureAtlasSprite
-import net.minecraft.client.resources.metadata.animation.FrameSize
-import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling
 import net.minecraft.resources.Identifier
 import net.minecraft.util.CommonColors
 import net.minecraft.util.Mth
+import org.lwjgl.sdl.SDLMouse
 import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier.*
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 @KMixin<AdvancementsScreen>(Side.Client)
@@ -44,13 +41,11 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
 
     @Extension
     val windowWidth: Int
-        get() = (Mth.lerp(widthRatio, minWindowWidth / 2f, maxWindowWidth / 2f).roundToInt() * 2)
-            .coerceIn(minWindowWidth, maxWindowWidth)
+        get() = Mth.clampedLerp(widthRatio, minWindowWidth.toFloat(), maxWindowWidth.toFloat()).roundToInt().toEven()
 
     @Extension
     val windowHeight: Int
-        get() = (Mth.lerp(heightRatio, minWindowHeight / 2f, maxWindowHeight / 2f).roundToInt() * 2)
-            .coerceIn(minWindowHeight, maxWindowHeight)
+        get() = Mth.clampedLerp(heightRatio, minWindowHeight.toFloat(), maxWindowHeight.toFloat()).roundToInt().toEven()
 
     @Extension
     val windowHorizontalMargin: Int get() = (screen.width - windowWidth) / 2
@@ -73,21 +68,26 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     @Extension
     val resizeRatio: Float get() = ((widthRatio + heightRatio) / 2f).coerceIn(0f, 1f)
 
-    private val rightPos get() = leftPos + windowWidth
-    private val bottomPos get() = topPos + windowHeight
+    @Extension
+    val rightPos: Int get() = leftPos + windowWidth
+
+    @Extension
+    val bottomPos: Int get() = topPos + windowHeight
+
     private val minWindowWidth get() = Window.WIDTH
     private val minWindowHeight get() = Window.HEIGHT
     private val maxWindowWidth: Int
         get() {
-            val hPad = Tab.HORIZONTAL_PROTRUSION + FULLSCREEN_PADDING
-            val remainingWidth = screen.width - hPad * 2
-            return remainingWidth.toEven().coerceAtLeast(minWindowWidth)
+            val minHorizontalMargin = Tab.HORIZONTAL_PROTRUSION + FULLSCREEN_PADDING
+            val availableWidth = screen.width - minHorizontalMargin * 2
+            return availableWidth.toEven().coerceAtLeast(minWindowWidth)
         }
+
     private val maxWindowHeight: Int
         get() {
-            val vPad = Tab.VERTICAL_PROTRUSION + FULLSCREEN_PADDING
-            val remainingHeight = screen.height - vPad * 2
-            return remainingHeight.toEven().coerceAtLeast(minWindowHeight)
+            val minVerticalMargin = Tab.VERTICAL_PROTRUSION + FULLSCREEN_PADDING
+            val availableHeight = screen.height - minVerticalMargin * 2
+            return availableHeight.toEven().coerceAtLeast(minWindowHeight)
         }
 
     private var widthRatio = savedWidthRatio
@@ -97,16 +97,22 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     private var dragStartY = 0.0
     private var dragStartWidth = 0
     private var dragStartHeight = 0
-    private var sprite: TextureAtlasSprite? = null
 
     @WrapMethod(method = ["mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"])
     fun startResizing(event: MouseButtonEvent, doubleClick: Boolean, op: Op<Boolean>): Boolean {
         if (isHoveringResizeCorner(event.x.toInt(), event.y.toInt())) {
-            isDraggingResize = true
-            dragStartX = event.x
-            dragStartY = event.y
-            dragStartWidth = windowWidth
-            dragStartHeight = windowHeight
+            if (doubleClick) {
+                val targetRatio = if (resizeRatio >= 0.5f) 0f else 1f
+                widthRatio = targetRatio
+                heightRatio = targetRatio
+                repositionElements()
+            } else {
+                isDraggingResize = true
+                dragStartX = event.x
+                dragStartY = event.y
+                dragStartWidth = windowWidth
+                dragStartHeight = windowHeight
+            }
             return true
         }
         return op(event, doubleClick)
@@ -149,7 +155,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         val bottomTabs = if (tabs.values.any { it.type == AdvancementTabType.BELOW }) Tab.VERTICAL_PROTRUSION else 0
         val leftTabs = if (tabs.values.any { it.type == AdvancementTabType.LEFT }) Tab.HORIZONTAL_PROTRUSION else 0
         val rightTabs = if (tabs.values.any { it.type == AdvancementTabType.RIGHT }) Tab.HORIZONTAL_PROTRUSION else 0
-        val clearance = 5
+        val clearance = 1
         val topEdge = topPos - topTabs - clearance
         val bottomEdge = bottomPos + bottomTabs + clearance
         val leftEdge = leftPos - leftTabs - clearance
@@ -187,61 +193,28 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         textureWidth: Int, textureHeight: Int,
         op: Op<Unit>
     ) {
-        val sprite = sprite ?: TextureAtlasSprite(
-            texture,
-            SpriteContents(
-                texture,
-                FrameSize(Window.WIDTH, Window.HEIGHT),
-                NativeImage(textureWidth, textureHeight, false)
-            ),
-            textureWidth, textureHeight,
-            0, 0,
-            0,
-        ).also { sprite = it }
         graphics.blitNineSlicedSprite(
             renderPipeline,
-            sprite,
-            NINE_SLICE,
+            AdvancementsScreenTexture.SPRITE,
+            AdvancementsScreenTexture.NINE_SLICE,
             x, y,
             windowWidth, windowHeight,
             CommonColors.WHITE
         )
-        drawResizeGrip(graphics, texture, textureWidth, textureHeight, mouseX, mouseY)
+        drawResizeGrip(graphics, mouseX, mouseY)
     }
 
-    private fun drawResizeGrip(
-        graphics: GuiGraphicsExtractor,
-        texture: Identifier,
-        texWidth: Int, texHeight: Int,
-        mouseX: Int, mouseY: Int,
-    ) {
+    private fun drawResizeGrip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val isHoveringOrDragging = isHoveringResizeCorner(mouseX, mouseY) || isDraggingResize
-        val bevel = Window.BEVEL_SIZE
-        val cx = rightPos - bevel - Tree.HORIZONTAL_MARGIN / 3
-        val cy = bottomPos - bevel - Tree.BOTTOM_MARGIN / 3
-        val highlightPixel = bevel to bevel
-        val shadowPixel = (Window.WIDTH - 1 - bevel) to (Window.HEIGHT - 1 - bevel)
-        val (topU, topV) = if (isHoveringOrDragging) highlightPixel else shadowPixel
-        val (bottomU, bottomV) = if (isHoveringOrDragging) shadowPixel else highlightPixel
+        val topPixel = if (isHoveringOrDragging) ReusablePixel.HIGHLIGHT else ReusablePixel.SHADOW
+        val bottomPixel = if (isHoveringOrDragging) ReusablePixel.SHADOW else ReusablePixel.HIGHLIGHT
+        val cx = rightPos - Window.BEVEL_SIZE - Tree.HORIZONTAL_MARGIN / 3
+        val cy = bottomPos - Window.BEVEL_SIZE - Tree.BOTTOM_MARGIN / 3
         (0..2).forEach { shift ->
             val px = cx - shift
             val py = cy - (2 - shift)
-            graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                px, py,
-                topU.toFloat(), topV.toFloat(),
-                1, 1,
-                texWidth, texHeight,
-            )
-            graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                px + 1, py + 1,
-                bottomU.toFloat(), bottomV.toFloat(),
-                1, 1,
-                texWidth, texHeight,
-            )
+            topPixel.draw(graphics, px, py)
+            bottomPixel.draw(graphics, px + 1, py + 1)
         }
         if (isHoveringOrDragging) {
             graphics.requestCursor(RESIZE_NWSE)
@@ -311,18 +284,9 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     companion object {
         private const val FULLSCREEN_PADDING = 4
 
-        private val RESIZE_NWSE = CursorType.createStandardCursor(5, "resize_nwse", CursorType.DEFAULT)
-        private val NINE_SLICE = GuiSpriteScaling.NineSlice(
-            Window.WIDTH, Window.HEIGHT,
-            GuiSpriteScaling.NineSlice.Border(
-                Tree.HORIZONTAL_MARGIN + Tree.SHADOW_VIGNETTE_SIZE,
-                Tree.TOP_MARGIN + Tree.SHADOW_VIGNETTE_SIZE,
-                Tree.HORIZONTAL_MARGIN + Tree.SHADOW_VIGNETTE_SIZE,
-                Tree.BOTTOM_MARGIN + Tree.SHADOW_VIGNETTE_SIZE,
-            ),
-            true,
+        private val RESIZE_NWSE = CursorType.createStandardCursor(
+            SDLMouse.SDL_SYSTEM_CURSOR_NWSE_RESIZE, "resize_nwse", CursorType.DEFAULT
         )
-
         private var savedWidthRatio = 1f
         private var savedHeightRatio = 1f
     }
