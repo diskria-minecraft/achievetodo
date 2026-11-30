@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.config.ModServerConfig
 import io.github.diskria.achievetodo.extensions.Op
-import io.github.diskria.achievetodo.extensions.getVisibleDisplay
+import io.github.diskria.achievetodo.extensions.visibleDisplay
 import io.github.diskria.achievetodo.extensions.hasAnyDone
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.lapis.annotations.KMixin
@@ -27,13 +27,13 @@ abstract class AdvancementsRevealer {
     companion object {
         @ModifyExpressionValue(
             method = [$$"evaluateVisibility(Lnet/minecraft/advancements/AdvancementNode;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)V"],
-            at = [At("CONSTANT", args = ["intValue=2"])]
+            at = [At(value = "CONSTANT", args = ["intValue=2"])]
         )
         fun cancelStackPadding(original: Int): Int = if (revealMode != null) -1 else original
 
         @Suppress("SpellCheckingInspection")
         @ModifyExpressionValue(
-            method = ["evaluateVisiblityForUnfinishedNode"], at = [At("CONSTANT", args = ["intValue=2"])]
+            method = ["evaluateVisiblityForUnfinishedNode"], at = [At(value = "CONSTANT", args = ["intValue=2"])]
         )
         context(
             @Local(argsOnly = true, name = ["ascendants"]) ascendants: Stack<*>,
@@ -47,14 +47,14 @@ abstract class AdvancementsRevealer {
 
         @WrapOperation(
             method = [$$"evaluateVisibility(Lnet/minecraft/advancements/AdvancementNode;Lit/unimi/dsi/fastutil/Stack;Ljava/util/function/Predicate;Lnet/minecraft/server/advancements/AdvancementVisibilityEvaluator$Output;)Z"],
-            at = [At("INVOKE", target = "Ljava/util/function/Predicate;test(Ljava/lang/Object;)Z")]
+            at = [At(value = "INVOKE", target = "Ljava/util/function/Predicate;test(Ljava/lang/Object;)Z")]
         )
         fun resolveTabReveal(isDone: Predicate<*>, node: Any, op: Op<Boolean>): Boolean {
             if (op(isDone, node)) return true
             val revealMode = revealMode
             if (node !is AdvancementNode) return false
             val rootNode = node.root()
-            val display = node.getVisibleDisplay()
+            val display = node.visibleDisplay
             return when {
                 rootNode.holder().id.toString() == "blazeandcave:bacap/root" -> true
                 node.holder().id.toString() == "blazeandcave:technical/you_are_a_big_cheater" -> op(isDone, rootNode)
@@ -71,7 +71,7 @@ abstract class AdvancementTabsRevealer {
 
     @WrapOperation(
         method = ["registerListeners(Lnet/minecraft/advancements/AdvancementHolder;)V"],
-        at = [At("INVOKE", target = "Lnet/minecraft/advancements/AdvancementProgress;isDone()Z")]
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/advancements/AdvancementProgress;isDone()Z")]
     )
     context(
         @Local(argsOnly = true, name = ["holder"]) advancement: AdvancementHolder,

@@ -100,7 +100,10 @@ abstract class ChunkLandmarksData {
 abstract class LandmarksBridgeToLevelChunk {
     @WrapOperation(
         method = [$$"<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V"],
-        at = [At("INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;setAllReferences(Ljava/util/Map;)V")]
+        at = [At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/level/chunk/LevelChunk;setAllReferences(Ljava/util/Map;)V"
+        )]
     )
     context(
         @Local(argsOnly = true, name = ["protoChunk"]) from: ProtoChunk,
@@ -124,7 +127,10 @@ abstract class ChunkLandmarksNbt {
 
     @WrapOperation(
         method = ["read"],
-        at = [At("INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccess;setAllReferences(Ljava/util/Map;)V")]
+        at = [At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/level/chunk/ChunkAccess;setAllReferences(Ljava/util/Map;)V"
+        )]
     )
     fun saveToChunk(chunk: ChunkAccess, structureReferences: Map<*, *>, op: Op<Unit>) {
         op(chunk, structureReferences)
@@ -154,7 +160,7 @@ abstract class ChunkLandmarksNbt {
 
 @KMixin<Structure>(Side.Common)
 abstract class StructureLandmarkDetector {
-    @ModifyReturnValue(method = ["generate"], at = [At("RETURN", ordinal = 0)])
+    @ModifyReturnValue(method = ["generate"], at = [At(value = "RETURN", ordinal = 0)])
     context(
         @Local(argsOnly = true, name = ["selected"]) holder: Holder<Structure>,
     )
@@ -173,7 +179,7 @@ abstract class StructureLandmarkNbt {
     @Extension
     var landmark: Landmark? = null
 
-    @ModifyReturnValue(method = ["createTag"], at = [At("RETURN", ordinal = 1)])
+    @ModifyReturnValue(method = ["createTag"], at = [At(value = "RETURN", ordinal = 1)])
     fun saveToNbt(compound: CompoundTag) = compound.apply {
         landmarkType?.toNbtOrNull(LandmarkType.CODEC)?.let { put(LANDMARK_TYPE_TAG_NAME, it) }
         landmark?.toNbtOrNull(Landmark.CODEC)?.let { put(LANDMARK_TAG_NAME, it) }
@@ -183,7 +189,7 @@ abstract class StructureLandmarkNbt {
         private const val LANDMARK_TYPE_TAG_NAME = "achievetodo_landmarkType"
         private const val LANDMARK_TAG_NAME = "achievetodo_landmark"
 
-        @ModifyReturnValue(method = ["loadStaticStart"], at = [At("RETURN", ordinal = 2)])
+        @ModifyReturnValue(method = ["loadStaticStart"], at = [At(value = "RETURN", ordinal = 2)])
         context(
             @Local(argsOnly = true, name = ["tag"]) compound: CompoundTag,
         )

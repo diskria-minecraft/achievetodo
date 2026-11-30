@@ -17,3 +17,6 @@ fun Int.toEven(): Int = this and 1.inv()
 
 fun String.capitalized(): String =
     replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+
+inline fun <T> List<T>.indexOfFirstOrNull(predicate: (T) -> Boolean): Int? =
+    indexOfFirst(predicate).takeIf { it != -1 }

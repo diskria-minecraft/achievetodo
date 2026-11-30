@@ -8,6 +8,7 @@ import net.minecraft.util.ByIdMap
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.level.levelgen.feature.Feature
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures.*
 import net.minecraft.world.level.levelgen.structure.Structure
 
 enum class LandmarkType(
@@ -16,62 +17,60 @@ enum class LandmarkType(
 ) : StringRepresentable {
 
     DESERT_PYRAMID(BuiltinStructures.DESERT_PYRAMID),
-    DESERT_WELL(featureKey = MiscOverworldFeatures.DESERT_WELL),
-    JUNGLE_PYRAMID(BuiltinStructures.JUNGLE_TEMPLE),
+    JUNGLE_TEMPLE(BuiltinStructures.JUNGLE_TEMPLE),
     PILLAGER_OUTPOST(BuiltinStructures.PILLAGER_OUTPOST),
     IGLOO(BuiltinStructures.IGLOO),
     SWAMP_HUT(BuiltinStructures.SWAMP_HUT),
-    MANSION(BuiltinStructures.WOODLAND_MANSION),
-    VILLAGE(
-        BuiltinStructures.VILLAGE_PLAINS,
-        BuiltinStructures.VILLAGE_DESERT,
-        BuiltinStructures.VILLAGE_SAVANNA,
-        BuiltinStructures.VILLAGE_SNOWY,
-        BuiltinStructures.VILLAGE_TAIGA,
+    WOODLAND_MANSION(BuiltinStructures.WOODLAND_MANSION),
+    VILLAGES(
+        VILLAGE_PLAINS,
+        VILLAGE_DESERT,
+        VILLAGE_SAVANNA,
+        VILLAGE_SNOWY,
+        VILLAGE_TAIGA,
     ),
-    RUINED_PORTAL(
-        BuiltinStructures.RUINED_PORTAL_STANDARD,
-        BuiltinStructures.RUINED_PORTAL_DESERT,
-        BuiltinStructures.RUINED_PORTAL_JUNGLE,
-        BuiltinStructures.RUINED_PORTAL_SWAMP,
-        BuiltinStructures.RUINED_PORTAL_MOUNTAIN,
-        BuiltinStructures.RUINED_PORTAL_OCEAN,
-        BuiltinStructures.RUINED_PORTAL_NETHER,
+    RUINED_PORTALS(
+        RUINED_PORTAL_STANDARD,
+        RUINED_PORTAL_DESERT,
+        RUINED_PORTAL_JUNGLE,
+        RUINED_PORTAL_SWAMP,
+        RUINED_PORTAL_MOUNTAIN,
+        RUINED_PORTAL_OCEAN,
+        RUINED_PORTAL_NETHER,
     ),
-    ABANDONED_CAMP(
-        BuiltinStructures.ABANDONED_CAMP_BAMBOO_JUNGLE,
-        BuiltinStructures.ABANDONED_CAMP_BIRCH_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_CHERRY_GROVE,
-        BuiltinStructures.ABANDONED_CAMP_DAPPLED_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_FLOWER_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_MEADOW,
-        BuiltinStructures.ABANDONED_CAMP_OLD_GROWTH_BIRCH_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_OLD_GROWTH_PINE_TAIGA,
-        BuiltinStructures.ABANDONED_CAMP_OLD_GROWTH_SPRUCE_TAIGA,
-        BuiltinStructures.ABANDONED_CAMP_PALE_GARDEN,
-        BuiltinStructures.ABANDONED_CAMP_SAVANNA,
-        BuiltinStructures.ABANDONED_CAMP_SNOWY_TAIGA,
-        BuiltinStructures.ABANDONED_CAMP_SPARSE_JUNGLE,
-        BuiltinStructures.ABANDONED_CAMP_SWAMP,
-        BuiltinStructures.ABANDONED_CAMP_TAIGA,
-        BuiltinStructures.ABANDONED_CAMP_WINDSWEPT_FOREST,
-        BuiltinStructures.ABANDONED_CAMP_WOODED_BADLANDS,
+    ABANDONED_CAMPS(
+        ABANDONED_CAMP_BAMBOO_JUNGLE,
+        ABANDONED_CAMP_BIRCH_FOREST,
+        ABANDONED_CAMP_CHERRY_GROVE,
+        ABANDONED_CAMP_DAPPLED_FOREST,
+        ABANDONED_CAMP_FLOWER_FOREST,
+        ABANDONED_CAMP_FOREST,
+        ABANDONED_CAMP_MEADOW,
+        ABANDONED_CAMP_OLD_GROWTH_BIRCH_FOREST,
+        ABANDONED_CAMP_OLD_GROWTH_PINE_TAIGA,
+        ABANDONED_CAMP_OLD_GROWTH_SPRUCE_TAIGA,
+        ABANDONED_CAMP_PALE_GARDEN,
+        ABANDONED_CAMP_SAVANNA,
+        ABANDONED_CAMP_SNOWY_TAIGA,
+        ABANDONED_CAMP_SPARSE_JUNGLE,
+        ABANDONED_CAMP_SWAMP,
+        ABANDONED_CAMP_TAIGA,
+        ABANDONED_CAMP_WINDSWEPT_FOREST,
+        ABANDONED_CAMP_WOODED_BADLANDS,
     ),
     BURIED_TREASURE(BuiltinStructures.BURIED_TREASURE),
-    SHIPWRECK(
-        BuiltinStructures.SHIPWRECK,
-        BuiltinStructures.SHIPWRECK_BEACHED,
+    SHIPWRECKS(
+        SHIPWRECK,
+        SHIPWRECK_BEACHED,
     ),
     OCEAN_RUIN(
-        BuiltinStructures.OCEAN_RUIN_COLD,
-        BuiltinStructures.OCEAN_RUIN_WARM,
+        OCEAN_RUIN_COLD,
+        OCEAN_RUIN_WARM,
     ),
-    MONUMENT(BuiltinStructures.OCEAN_MONUMENT),
-    MONSTER_ROOM(featureKey = CaveFeatures.MONSTER_ROOM),
-    MINESHAFT(
-        BuiltinStructures.MINESHAFT,
-        BuiltinStructures.MINESHAFT_MESA,
+    OCEAN_MONUMENT(BuiltinStructures.OCEAN_MONUMENT),
+    MINESHAFTS(
+        MINESHAFT,
+        MINESHAFT_MESA,
     ),
     TRAIL_RUINS(BuiltinStructures.TRAIL_RUINS),
     ANCIENT_CITY(BuiltinStructures.ANCIENT_CITY),
@@ -79,7 +78,10 @@ enum class LandmarkType(
     STRONGHOLD(BuiltinStructures.STRONGHOLD),
     FORTRESS(BuiltinStructures.FORTRESS),
     BASTION_REMNANT(BuiltinStructures.BASTION_REMNANT),
-    END_CITY(BuiltinStructures.END_CITY);
+    END_CITY(BuiltinStructures.END_CITY),
+
+    MONSTER_ROOM(featureKey = CaveFeatures.MONSTER_ROOM),
+    DESERT_WELL(featureKey = MiscOverworldFeatures.DESERT_WELL);
 
     val id = name.lowercase()
     val isFeature = featureKey != null

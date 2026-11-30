@@ -8,10 +8,8 @@ import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.lapis.annotations.Extension
-import io.github.diskria.lapis.annotations.KMixin
-import io.github.diskria.lapis.annotations.KShadow
-import io.github.diskria.lapis.annotations.Side
+import io.github.diskria.lapis.annotations.*
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.GuiRenderer
@@ -19,8 +17,11 @@ import net.minecraft.client.gui.render.TextureSetup
 import net.minecraft.client.renderer.state.gui.BlitRenderState
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState
 import net.minecraft.client.renderer.state.gui.GuiRenderState
+import net.minecraft.client.renderer.state.gui.GuiTextRenderState
 import net.minecraft.util.ARGB
+import net.minecraft.util.FormattedCharSequence
 import org.joml.Matrix3x2fc
+import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
@@ -39,6 +40,9 @@ abstract class ItemAlphaSupportGraphics {
 
     @Extension
     var spriteTempTint: Int? = null
+
+    @Extension
+    var textTempDropShadow: Boolean? = null
 
     @WrapMethod(method = ["innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V"])
     fun fadeBlit(
@@ -86,7 +90,7 @@ abstract class ItemAlphaSupportRenderer {
 
     @WrapOperation(
         method = ["submitBlitFromItemAtlas"],
-        at = [At("NEW", target = "net/minecraft/client/renderer/state/gui/BlitRenderState")]
+        at = [At(value = "NEW", target = "net/minecraft/client/renderer/state/gui/BlitRenderState")]
     )
     context(
         @Local(argsOnly = true, name = ["itemState"]) guiItemState: GuiItemRenderState,
@@ -158,4 +162,59 @@ abstract class StratumNavigationGuiRenderState {
     abstract var lastElementBounds: ScreenRectangle?
 }
 
-fun GuiGraphicsExtractor.previousStratum(): Boolean = guiRenderState.previousStratum()
+inline fun <R> GuiGraphicsExtractor.withPreviousStratum(block: () -> R): R {
+    val steppedBack = guiRenderState.previousStratum()
+    return try {
+        block()
+    } finally {
+        if (steppedBack) {
+            guiRenderState.nextStratum()
+        }
+    }
+}
+
+@KMixin<Nothing>(Side.Client)
+@Mixin(targets = [$$"net.minecraft.client.gui.GuiGraphicsExtractor$RenderingTextCollector"])
+abstract class TextShadowSupportCollector {
+
+    @WrapOperation(
+        method = [$$"accept(Lnet/minecraft/client/gui/TextAlignment;IILnet/minecraft/client/gui/ActiveTextCollector$Parameters;Lnet/minecraft/util/FormattedCharSequence;)V"],
+        at = [At(value = "NEW", target = "net/minecraft/client/renderer/state/gui/GuiTextRenderState")]
+    )
+    fun overrideTextTempDropShadow(
+        font: Font,
+        text: FormattedCharSequence,
+        pose: Matrix3x2fc,
+        x: Int, y: Int,
+        color: Int,
+        backgroundColor: Int,
+        dropShadow: Boolean,
+        includeEmpty: Boolean,
+        scissor: ScreenRectangle?,
+        op: Op<GuiTextRenderState>
+    ) = op(
+        font,
+        text,
+        pose,
+        x, y,
+        color,
+        backgroundColor,
+        graphics.textTempDropShadow ?: dropShadow,
+        includeEmpty,
+        scissor
+    )
+
+    @MappingName("this$0")
+    @KShadow(FINAL)
+    abstract val graphics: GuiGraphicsExtractor
+}
+
+inline fun GuiGraphicsExtractor.withTextDropShadow(dropShadow: Boolean, block: () -> Unit) {
+    val previous = textTempDropShadow
+    textTempDropShadow = dropShadow
+    try {
+        block()
+    } finally {
+        textTempDropShadow = previous
+    }
+}

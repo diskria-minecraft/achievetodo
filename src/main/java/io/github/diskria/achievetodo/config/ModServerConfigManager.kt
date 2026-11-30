@@ -184,7 +184,7 @@ abstract class GridLayoutsHeightFix(@Origin val layout: GridLayout) {
     }
 
     @ModifyExpressionValue(
-        method = ["arrangeElements"], at = [At("INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)]
+        method = ["arrangeElements"], at = [At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)]
     )
     context(
         @Local(name = ["maxRow"]) maxRow: Int,

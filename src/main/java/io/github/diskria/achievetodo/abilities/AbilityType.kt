@@ -51,7 +51,7 @@ enum class AbilityType(
     EAT_SWEET_BERRIES(UnlockedToastType.FOOD, FOOD, item = Items.SWEET_BERRIES),
     OPEN_DOOR(UnlockedToastType.ACTION, ACTIONS, Items.PALE_OAK_DOOR),
     EAT_GLOW_BERRIES(UnlockedToastType.FOOD, FOOD, item = Items.GLOW_BERRIES),
-    INTERACT_INSIDE_VILLAGE(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.VILLAGE),
+    INTERACT_INSIDE_VILLAGE(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.VILLAGES),
     SLEEP(UnlockedToastType.ACTION, MAIN, Items.BED.gray()),
     EAT_POISONOUS_POTATO(UnlockedToastType.FOOD, FOOD, item = Items.POISONOUS_POTATO),
     SNEAK(UnlockedToastType.ACTION, MAIN, Items.CHAINMAIL_LEGGINGS),
@@ -72,10 +72,10 @@ enum class AbilityType(
     OPEN_STONECUTTER(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.STONECUTTER),
     GET_INTO_BOAT(UnlockedToastType.ITEM, MAIN, Items.PALE_OAK_BOAT),
     EAT_APPLE(UnlockedToastType.FOOD, FOOD, item = Items.APPLE),
-    INTERACT_INSIDE_SHIPWRECK(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.SHIPWRECK),
+    INTERACT_INSIDE_SHIPWRECK(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.SHIPWRECKS),
     USE_SHIELD(UnlockedToastType.EQUIPMENT, UPGRADE, Items.SHIELD),
     EAT_MELON_SLICE(UnlockedToastType.FOOD, FOOD, item = Items.MELON_SLICE),
-    INTERACT_INSIDE_RUINED_PORTAL(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.RUINED_PORTAL),
+    INTERACT_INSIDE_RUINED_PORTAL(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.RUINED_PORTALS),
     OPEN_FURNACE(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.FURNACE),
     EAT_COOKIE(UnlockedToastType.FOOD, FOOD, item = Items.COOKIE),
     INTERACT_INSIDE_BURIED_TREASURE(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.BURIED_TREASURE),
@@ -100,7 +100,7 @@ enum class AbilityType(
     INTERACT_INSIDE_DESERT_PYRAMID(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.DESERT_PYRAMID),
     BREAK_BLOCKS_IN_NEGATIVE_Y(UnlockedToastType.ACTION, MAIN, Items.COBBLED_DEEPSLATE),
     EAT_ENCHANTED_GOLDEN_APPLE(UnlockedToastType.FOOD, FOOD, item = Items.ENCHANTED_GOLDEN_APPLE),
-    INTERACT_INSIDE_MINESHAFT(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.MINESHAFT),
+    INTERACT_INSIDE_MINESHAFT(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.MINESHAFTS),
     THROW_EGG(UnlockedToastType.ITEM, ACTIONS, Items.EGG),
     USE_STONE_TOOLS(UnlockedToastType.TOOL, UPGRADE, toolMaterial = ToolMaterial.STONE),
     OPEN_GRINDSTONE(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.GRINDSTONE),
@@ -118,14 +118,14 @@ enum class AbilityType(
     INTERACT_INSIDE_FORTRESS(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.FORTRESS),
     USE_OMINOUS_BOTTLE(UnlockedToastType.ITEM, ACTIONS, Items.OMINOUS_BOTTLE),
     USE_IRON_TOOLS(UnlockedToastType.TOOL, UPGRADE, toolMaterial = ToolMaterial.IRON),
-    INTERACT_INSIDE_JUNGLE_PYRAMID(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.JUNGLE_PYRAMID),
+    INTERACT_INSIDE_JUNGLE_PYRAMID(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.JUNGLE_TEMPLE),
     ATTACK_WITH_TRIDENT(UnlockedToastType.WEAPON, UPGRADE, Items.TRIDENT),
     EQUIP_IRON_ARMOR(UnlockedToastType.EQUIPMENT, UPGRADE, armorMaterial = ArmorMaterials.IRON),
     SHOOT_BOW(UnlockedToastType.WEAPON, UPGRADE, Items.BOW),
     INTERACT_INSIDE_BASTION_REMNANT(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.BASTION_REMNANT),
     USE_JUKEBOX(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.JUKEBOX),
     THROW_ENDER_PEARL(UnlockedToastType.ITEM, ACTIONS, Items.ENDER_PEARL),
-    INTERACT_INSIDE_ABANDONED_CAMP(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.ABANDONED_CAMP),
+    INTERACT_INSIDE_ABANDONED_CAMP(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.ABANDONED_CAMPS),
     USE_COMPOSTER(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.COMPOSTER),
     CHARGE_RESPAWN_ANCHOR(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.RESPAWN_ANCHOR),
     EAT_BEEF(UnlockedToastType.FOOD, FOOD, item = Items.BEEF),
@@ -134,7 +134,7 @@ enum class AbilityType(
     USE_FISHING_ROD(UnlockedToastType.ITEM, ACTIONS, Items.FISHING_ROD),
     EAT_PORKCHOP(UnlockedToastType.FOOD, FOOD, item = Items.PORKCHOP),
     TRADE_WITH_CARTOGRAPHER(UnlockedToastType.TRADING, TRADING, villagerProfession = VillagerProfession.CARTOGRAPHER),
-    INTERACT_INSIDE_MONUMENT(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.MONUMENT),
+    INTERACT_INSIDE_MONUMENT(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.OCEAN_MONUMENT),
     USE_DIAMOND_TOOLS(UnlockedToastType.TOOL, UPGRADE, toolMaterial = ToolMaterial.DIAMOND),
     USE_CAULDRON(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.CAULDRON),
     INTERACT_INSIDE_MONSTER_ROOM(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.MONSTER_ROOM),
@@ -149,7 +149,7 @@ enum class AbilityType(
     INTERACT_INSIDE_STRONGHOLD(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.STRONGHOLD),
     TRADE_WITH_LEATHERWORKER(UnlockedToastType.TRADING, TRADING, villagerProfession = VillagerProfession.LEATHERWORKER),
     USE_SPYGLASS(UnlockedToastType.ITEM, ACTIONS, Items.SPYGLASS),
-    INTERACT_INSIDE_MANSION(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.MANSION),
+    INTERACT_INSIDE_MANSION(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.WOODLAND_MANSION),
     OPEN_BEACON(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.BEACON),
     THROW_WIND_CHARGE(UnlockedToastType.ITEM, ACTIONS, Items.WIND_CHARGE),
     ENTER_END(UnlockedToastType.PORTAL, UPGRADE, portalKlass = EndPortalBlock::class),
@@ -252,20 +252,20 @@ enum class AbilityType(
             landmark != null -> when (landmark) {
                 LandmarkType.DESERT_PYRAMID -> Items.CHISELED_SANDSTONE
                 LandmarkType.DESERT_WELL -> Items.SANDSTONE
-                LandmarkType.JUNGLE_PYRAMID -> Items.MOSSY_COBBLESTONE
+                LandmarkType.JUNGLE_TEMPLE -> Items.MOSSY_COBBLESTONE
                 LandmarkType.PILLAGER_OUTPOST -> Items.DARK_OAK_PLANKS
                 LandmarkType.IGLOO -> Items.SNOW_BLOCK
                 LandmarkType.SWAMP_HUT -> Items.CAULDRON
-                LandmarkType.MANSION -> Items.DARK_OAK_LOG
-                LandmarkType.VILLAGE -> Items.BELL
-                LandmarkType.RUINED_PORTAL -> Items.CRYING_OBSIDIAN
-                LandmarkType.ABANDONED_CAMP -> Items.CUSHION.white
+                LandmarkType.WOODLAND_MANSION -> Items.DARK_OAK_LOG
+                LandmarkType.VILLAGES -> Items.BELL
+                LandmarkType.RUINED_PORTALS -> Items.CRYING_OBSIDIAN
+                LandmarkType.ABANDONED_CAMPS -> Items.CUSHION.white
                 LandmarkType.BURIED_TREASURE -> Items.SAND
-                LandmarkType.SHIPWRECK -> Items.OAK_PLANKS
+                LandmarkType.SHIPWRECKS -> Items.OAK_PLANKS
                 LandmarkType.OCEAN_RUIN -> Items.SEA_LANTERN
-                LandmarkType.MONUMENT -> Items.PRISMARINE
+                LandmarkType.OCEAN_MONUMENT -> Items.PRISMARINE
                 LandmarkType.MONSTER_ROOM -> Items.SPAWNER
-                LandmarkType.MINESHAFT -> Items.RAIL
+                LandmarkType.MINESHAFTS -> Items.RAIL
                 LandmarkType.TRAIL_RUINS -> Items.SUSPICIOUS_GRAVEL
                 LandmarkType.ANCIENT_CITY -> Items.REINFORCED_DEEPSLATE
                 LandmarkType.TRIAL_CHAMBERS -> Items.TRIAL_SPAWNER

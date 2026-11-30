@@ -43,37 +43,49 @@ abstract class AdvancementsScreenFixes {
 abstract class AdvancementTabFixes {
 
     @WrapOperation(
-        method = ["scroll"], at = [At("INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 0)]
+        method = ["scroll"], at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 0)]
     )
     fun fixScrollXClamp(value: Double, min: Double, max: Double, op: Op<Double>) = op(value, min, -minX.toDouble())
 
     @WrapOperation(
-        method = ["scroll"], at = [At("INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 1)]
+        method = ["scroll"], at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 1)]
     )
     fun fixScrollYClamp(value: Double, min: Double, max: Double, op: Op<Double>) = op(value, min, -minY.toDouble())
 
-    @WrapOperation(method = ["addWidget"], at = [At("INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0)])
+    @WrapOperation(
+        method = ["addWidget"],
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 0)]
+    )
     context(
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMinX(minX: Int, x0: Int, op: Op<Int>) =
         op(minX, widget.x + Widget.FRAME_X_OFFSET + widget.frameSpritePadH - Tree.PADDING)
 
-    @WrapOperation(method = ["addWidget"], at = [At("INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)])
+    @WrapOperation(
+        method = ["addWidget"],
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)]
+    )
     context(
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMaxX(maxX: Int, x1: Int, op: Op<Int>) =
         op(maxX, widget.x + Widget.FRAME_X_OFFSET + Widget.FRAME_SPRITE_SIZE - widget.frameSpritePadH + Tree.PADDING)
 
-    @WrapOperation(method = ["addWidget"], at = [At("INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 1)])
+    @WrapOperation(
+        method = ["addWidget"],
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I", ordinal = 1)]
+    )
     context(
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMinY(minY: Int, y0: Int, op: Op<Int>) =
         op(minY, widget.y + widget.frameSpritePadV - Tree.PADDING)
 
-    @WrapOperation(method = ["addWidget"], at = [At("INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 1)])
+    @WrapOperation(
+        method = ["addWidget"],
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 1)]
+    )
     context(
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
@@ -113,13 +125,13 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
         val screen = advancementsScreen
         val finalTexture = if (screen?.isResized == true) {
             val isVertical = type == AdvancementTabType.ABOVE || type == AdvancementTabType.BELOW
-            val tabPosition = if (isVertical) x else y
-            val tabSize = if (isVertical) width else height
-            val windowMargin = if (isVertical) screen.windowHorizontalMargin else screen.windowVerticalMargin
-            val screenSize = if (isVertical) screen.width else screen.height
+            val tabStart = if (isVertical) x else y
+            val tabEnd = tabStart + if (isVertical) width else height
+            val windowStart = if (isVertical) screen.windowLeft else screen.windowTop
+            val windowEnd = if (isVertical) screen.windowRight else screen.windowBottom
             when {
-                tabPosition == windowMargin -> sprites.first
-                tabPosition + tabSize == screenSize - windowMargin -> sprites.last
+                tabStart == windowStart -> sprites.first
+                tabEnd == windowEnd -> sprites.last
                 else -> sprites.middle
             }
         } else originalTexture
@@ -133,8 +145,16 @@ abstract class AdvancementWidgetFixes {
     @WrapOperation(
         method = ["extractConnectivity"],
         at = [
-            At("INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V", ordinal = 0),
-            At("INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V", ordinal = 2),
+            At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V",
+                ordinal = 0
+            ),
+            At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V",
+                ordinal = 2
+            ),
         ]
     )
     fun fixConnectivityBorderCorner(
@@ -160,8 +180,8 @@ abstract class AdvancementWidgetFixes {
         val finalTopMode = if (screen != null) {
             val tooltipBottom = titleBarBottom + descriptionHeight
             val tooltipTop = titleTop - descriptionHeight
-            val screenBottom = screen.treeHeight + Tree.BOTTOM_MARGIN + screen.windowVerticalMargin
-            val screenTop = -(screen.windowVerticalMargin + Tree.TOP_MARGIN)
+            val screenBottom = screen.height - screen.treeTop
+            val screenTop = -screen.treeTop
             when {
                 tooltipBottom < screen.treeHeight -> false
                 tooltipTop >= 0 -> true

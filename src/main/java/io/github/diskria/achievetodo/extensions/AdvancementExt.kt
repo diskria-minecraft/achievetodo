@@ -8,19 +8,17 @@ import net.minecraft.client.multiplayer.ClientAdvancements
 import net.minecraft.resources.Identifier
 import kotlin.jvm.optionals.getOrNull
 
-val AdvancementNode.isDisplayable: Boolean
-    get() = advancement().display.isPresent
-
-val AdvancementHolder.isAbility: Boolean
-    get() = id.namespace == AchieveToDoMod.ID && id.path.startsWith("ability/")
-
-fun AdvancementNode.getVisibleDisplay(): DisplayInfo? =
-    advancement().display.getOrNull()
+val AdvancementNode.isDisplayable: Boolean get() = advancement().display.isPresent
+val AdvancementNode.visibleDisplay: DisplayInfo? get() = advancement().display.getOrNull()
+val AdvancementNode.isAbility: Boolean get() = holder().id.namespace == AchieveToDoMod.ID
+val AdvancementNode.isProgressible: Boolean get() = holder().value.requirements.size() > 1
 
 fun AdvancementNode.hasAnyDone(isDone: (AdvancementNode) -> Boolean): Boolean =
     isDone(this) || children().any { it.hasAnyDone(isDone) }
 
 fun AdvancementNode.countAdvancements(): Int = 1 + children().sumOf { it.countAdvancements() }
+
+val AdvancementNode.parents get() = generateSequence(this) { it.parent() }
 
 fun buildTechnicalAdvancement(id: Identifier, block: Advancement.Builder.() -> Unit): AdvancementHolder =
     Advancement.Builder.recipeAdvancement().apply(block).build(id)

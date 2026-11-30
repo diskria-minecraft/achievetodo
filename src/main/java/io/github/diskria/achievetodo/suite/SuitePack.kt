@@ -89,7 +89,7 @@ object SuitePack {
 
     fun unwrapResources(resources: List<PackResources>, components: List<SuiteComponent>): List<PackResources> {
         if (components.isEmpty()) return resources
-        val suitePackIndex = resources.indexOfFirst { checkPack(it.packId()) }.takeIf { it >= 0 } ?: return resources
+        val suitePackIndex = resources.indexOfFirstOrNull { checkPack(it.packId()) } ?: return resources
         val missingComponents = filterMissingComponents(components)
         if (missingComponents.isNotEmpty()) {
             error("Missing or corrupted required data packs: ${missingComponents.joinToString { it.fileName }}")

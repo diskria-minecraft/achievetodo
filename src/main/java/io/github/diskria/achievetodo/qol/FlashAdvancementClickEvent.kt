@@ -40,6 +40,7 @@ import javax.lang.model.element.Modifier.PRIVATE
 import kotlin.jvm.optionals.getOrNull
 
 object FlashAdvancementClickEvent {
+
     val CUSTOM_ID = AchieveToDoMod.getIdentifier("action/flash_advancement")
 
     val clickableFooter = Component.empty()
@@ -73,11 +74,11 @@ abstract class FlashAdvancementActionClickListener {
             }
             val advancementId = packet.payload.getOrNull()?.decodeOrNull(Identifier.CODEC) ?: return cancel()
             val clientAdvancements = player.connection.advancements
-            val advancementProgress = clientAdvancements.getProgressFor(advancementId) ?: return cancel()
+            val advancementProgress = clientAdvancements.getProgressFor(advancementId)
             val returnScreen = if (currentScreen is ChatScreen) null else currentScreen
             val advancementsScreen = AdvancementsScreen(clientAdvancements, returnScreen)
             minecraft.gui.setScreen(advancementsScreen)
-            val flashingMode = if (advancementProgress.isDone) {
+            val flashingMode = if (advancementProgress?.isDone == true) {
                 AdvancementFlashingMode.OBTAINED_STATUS
             } else {
                 AdvancementFlashingMode.FRAME

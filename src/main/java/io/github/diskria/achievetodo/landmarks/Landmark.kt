@@ -2,6 +2,7 @@ package io.github.diskria.achievetodo.landmarks
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
+import io.github.diskria.achievetodo.extensions.withCodec
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.world.level.levelgen.structure.BoundingBox
 import net.minecraft.world.phys.AABB
@@ -23,8 +24,8 @@ data class Landmark(val type: LandmarkType, val bb: BoundingBox) {
     companion object {
         val CODEC: Codec<Landmark> = RecordCodecBuilder.create { instance ->
             instance.group(
-                Landmark::type.let { LandmarkType.CODEC.fieldOf(it.name).forGetter(it) },
-                Landmark::bb.let { BoundingBox.CODEC.fieldOf(it.name).forGetter(it) },
+                Landmark::type.withCodec(LandmarkType.CODEC),
+                Landmark::bb.withCodec(BoundingBox.CODEC),
             ).apply(instance, ::Landmark)
         }
         val SET_CODEC: Codec<Set<Landmark>> = CODEC.listOf().xmap(::HashSet, ::ArrayList)

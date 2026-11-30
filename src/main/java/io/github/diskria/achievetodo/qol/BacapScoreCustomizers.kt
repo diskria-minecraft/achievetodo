@@ -46,6 +46,7 @@ object BacapScoreFormat : NumberFormat {
 
 @KMixin<Objective>(Side.Client)
 abstract class BacapScoreboardObjectiveCustomizer {
+
     @ModifyReturnValue(method = ["getDisplayName"], at = [At("RETURN")])
     fun Objective.customizeDisplayName(original: Component): Component {
         val mode = BacapScoreboardMode.ALL[name] ?: return original
@@ -62,7 +63,6 @@ abstract class BacapScoreboardObjectiveCustomizer {
 
 @KMixin<Entity>(Side.Client)
 abstract class BacapScoreboardEntityBelowNameCustomizer {
-
     @ModifyReturnValue(method = ["belowNameDisplay"], at = [At(value = "RETURN", ordinal = 0)])
     context(
         @Local(name = ["objective"]) objective: Objective,

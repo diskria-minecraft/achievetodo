@@ -167,7 +167,7 @@ abstract class AdvancementsFogTracker {
             val nodeId = node.holder().id
             val hints = node.children().mapNotNull { child ->
                 if (child.isRevealed) return@mapNotNull null
-                val childDisplay = child.getVisibleDisplay() ?: return@mapNotNull null
+                val childDisplay = child.visibleDisplay ?: return@mapNotNull null
                 if (childDisplay.hidden) return@mapNotNull null
                 AdvancementsFogHint(childDisplay.icon, child.x(), child.y())
             }
@@ -261,7 +261,7 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
 
     @WrapOperation(
         method = ["extractConnectivity"],
-        at = [At("INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V")]
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V")]
     )
     context(
         @Local(argsOnly = true, name = ["xo"]) offsetX: Int,
@@ -276,7 +276,7 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
 
     @WrapOperation(
         method = ["extractConnectivity"],
-        at = [At("INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;verticalLine(IIII)V")]
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;verticalLine(IIII)V")]
     )
     context(
         @Local(argsOnly = true, name = ["xo"]) offsetX: Int,
@@ -323,11 +323,11 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
         if (screen.activeSearchMode == AdvancementsSearchMode.TREE || screen.flashingWidget != null) return
         val mouseX = minecraft.scaledMouseX
         val mouseY = minecraft.scaledMouseY
-        val treeX = screen.treeX
-        val treeY = screen.treeY
-        if (mouseX in treeX..<(treeX + screen.treeWidth) && mouseY in treeY..<(treeY + screen.treeHeight)) {
+        val treeLeft = screen.treeLeft
+        val treeTop = screen.treeTop
+        if (mouseX in treeLeft..<screen.treeRight && mouseY in treeTop..<screen.treeBottom) {
             val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
-            if (mouseX - treeX in itemX..<(itemX + itemSize) && mouseY - treeY in itemY..<(itemY + itemSize)) {
+            if (mouseX - treeLeft in itemX..<(itemX + itemSize) && mouseY - treeTop in itemY..<(itemY + itemSize)) {
                 graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
             }
         }

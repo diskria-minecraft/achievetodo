@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.countAdvancements
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.extensions.parents
 import io.github.diskria.lapis.annotations.Extension
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.Origin
@@ -25,7 +26,7 @@ abstract class AdvancementChildrenNormalizer(@Origin val current: AdvancementNod
     @WrapMethod(method = ["addChild"])
     fun invalidateAncestors(child: AdvancementNode, op: Op<Unit>) {
         op(child)
-        generateSequence(current) { it.parent() }.forEach { it.invalidateNormalizedChildren() }
+        current.parents.forEach { it.invalidateNormalizedChildren() }
     }
 
     @ModifyReturnValue(method = ["children"], at = [At("RETURN")])

@@ -11,7 +11,9 @@ import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.multiplayer.ClientAdvancements
 import net.minecraft.resources.Identifier
+import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
 typealias AdvancementClickListener = (id: Identifier) -> Unit
@@ -29,7 +31,10 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     @Extension
     fun onWidgetHovered(tab: AdvancementTab, widget: AdvancementWidget) {
         if (hoveredInTab === tab && hoveredWidget === widget) return
-        val listener = screen.resolveGridSearchResultClickListener(tab)
+        val listener = with(screen) {
+            val node = advancements.tree()[widget.advancement] ?: return@with null
+            resolveGridSearchResultClickListener(tab) ?: resolveOpenCriteriaClickListener(node)
+        }
         if (listener != null) {
             hoveredInTab = tab
             hoveredWidget = widget
@@ -95,11 +100,8 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             val hovered = hoveredWidget
             val clicked = clickedWidget
             val listener = onClickListener
-            if (hovered != null && clicked != null && listener != null) {
-                val clickedId = clicked.advancement.id
-                if (clickedId == hovered.advancement.id) {
-                    listener(clickedId)
-                }
+            if (hovered != null && clicked != null && listener != null && clicked === hovered) {
+                listener(clicked.advancement.id)
             }
             resetWidgetClick()
         }
@@ -111,6 +113,9 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
         resetWidgetClick()
         op()
     }
+
+    @KShadow(PRIVATE, FINAL)
+    abstract val advancements: ClientAdvancements
 
     @KShadow(PRIVATE)
     abstract val isScrolling: Boolean

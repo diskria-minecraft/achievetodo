@@ -201,7 +201,11 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
 
     @WrapWithCondition(
         method = ["populateLists"],
-        at = [At("FIELD", target = "Lnet/minecraft/client/gui/components/Button;active:Z", opcode = Opcodes.PUTFIELD)]
+        at = [At(
+            value = "FIELD",
+            target = "Lnet/minecraft/client/gui/components/Button;active:Z",
+            opcode = Opcodes.PUTFIELD
+        )]
     )
     fun keepBackButtonActive(button: Button, active: Boolean): Boolean = !isSuiteInstallerScreen
 
@@ -364,7 +368,7 @@ abstract class SuiteInstallerPackEntry(@Origin val entry: TransferableSelectionL
 
     @WrapWithCondition(
         method = ["extractContent"],
-        at = [At("INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V")]
+        at = [At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V")]
     )
     fun hideHoveredIconBackground(graphics: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int, col: Int) =
         !isMissingSuiteComponent
@@ -381,7 +385,10 @@ abstract class SuiteInstallerPackEntry(@Origin val entry: TransferableSelectionL
 
     @WrapOperation(
         method = ["extractContent"],
-        at = [At("INVOKE", target = "Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList;isFocused()Z")]
+        at = [At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList;isFocused()Z"
+        )]
     )
     fun forceFocused(list: TransferableSelectionList, op: Op<Boolean>) = isMissingSuiteComponent || op(list)
 

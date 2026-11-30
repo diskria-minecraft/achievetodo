@@ -3,7 +3,7 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.qol.initSearchFocus
+import io.github.diskria.achievetodo.qol.focusSearch
 import io.github.diskria.achievetodo.qol.isSearchInputCaptured
 import io.github.diskria.achievetodo.qol.repositionSearch
 import io.github.diskria.lapis.annotations.*
@@ -31,7 +31,7 @@ abstract class ScreenExtensions {
 
     @WrapMethod(method = ["setInitialFocus()V"])
     fun Screen.overrideSetInitialFocus(op: Op<Unit>) = when (this) {
-        is AdvancementsScreen -> initSearchFocus()
+        is AdvancementsScreen -> focusSearch()
         else -> op()
     }
 

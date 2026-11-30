@@ -3,6 +3,8 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.qol.treeHeight
+import io.github.diskria.achievetodo.qol.treeWidth
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
@@ -45,6 +47,23 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
         val dx = -(scrollX + x)
         val dy = -(scrollY + y)
         scrollBy(dx, dy)
+    }
+
+    @Extension
+    fun clampScroll() {
+        if (!centered || minX > maxX || minY > maxY) return
+        val treeWidth = tab.screen.treeWidth
+        val treeHeight = tab.screen.treeHeight
+        scrollX = if (maxX - minX > treeWidth) {
+            scrollX.coerceIn((treeWidth - maxX).toDouble(), (-minX).toDouble())
+        } else {
+            (treeWidth - (maxX + minX)) / 2.0
+        }
+        scrollY = if (maxY - minY > treeHeight) {
+            scrollY.coerceIn((treeHeight - maxY).toDouble(), (-minY).toDouble())
+        } else {
+            (treeHeight - (maxY + minY)) / 2.0
+        }
     }
 
     @Extension
