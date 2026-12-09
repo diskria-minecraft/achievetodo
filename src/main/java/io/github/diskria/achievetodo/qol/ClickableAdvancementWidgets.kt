@@ -53,14 +53,8 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     }
 
     @WrapMethod(method = ["extractRenderState"])
-    fun markHoveredAsClickable(
-        graphics: GuiGraphicsExtractor,
-        mouseX: Int,
-        mouseY: Int,
-        deltaTicks: Float,
-        op: Op<Unit>
-    ) {
-        op(graphics, mouseX, mouseY, deltaTicks)
+    fun markHoveredAsClickable(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
+        op(graphics)
         if (hoveredWidget != null && !isScrolling) {
             graphics.requestCursor(CursorTypes.POINTING_HAND)
         }

@@ -1,5 +1,6 @@
 package io.github.diskria.achievetodo.suite
 
+import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.extensions.createPackMetadata
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -28,7 +29,7 @@ data class SuiteComponent(
         Pack(
             PackLocationInfo(packId, Component.literal(name), PackSource.DEFAULT, Optional.empty()),
             EmptyPackResourcesSupplier,
-            createPackMetadata(Component.translatable("achievetodo.suite.$id.description")),
+            createPackMetadata(ModLang.suiteComponentDescription()),
             MISSING_PACK_SELECTION_CONFIG,
         ).apply {
             suiteComponent = this@SuiteComponent
@@ -92,9 +93,9 @@ object BacCorePack {
         color = ChatFormatting.AQUA,
         pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack",
         download = SuiteComponent.Download.Modrinth(
-            pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack/version/1.21.1",
-            fileUrlBase = "https://cdn.modrinth.com/data/VoVJ47kN/versions/YPEkY5bZ/BlazeandCave%27s%20Advancements%20Pack%201.21.1.zip",
-            sha256 = "ce391fe46846d7fb357b7fbdd42387d260ae1a9516c601d1ba9ab09c584971d7",
+            pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack/version/1.22",
+            fileUrlBase = "https://cdn.modrinth.com/data/VoVJ47kN/versions/99e3p9b2/BlazeandCave%27s%20Advancements%20Pack%201.22.zip",
+            sha256 = "3e895054043471e279a7693210bc5b9cf5585213249b7c1ad7728d8bff8899a7",
         ),
     )
 
@@ -104,9 +105,9 @@ object BacCorePack {
         color = ChatFormatting.RED,
         pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack-hardcore-version",
         download = SuiteComponent.Download.Modrinth(
-            pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack-hardcore-version/version/1.21",
-            fileUrlBase = "https://cdn.modrinth.com/data/QEv1xmKi/versions/ZHHHw5wF/BlazeandCave%27s%20Advancements%20Pack%20Hardcore.zip",
-            sha256 = "1baf5f1bc7c48c819cb6b3081cb124793a316b3568352c853b94757bb4237446",
+            pageUrl = "https://modrinth.com/datapack/blazeandcaves-advancements-pack-hardcore-version/version/1.22",
+            fileUrlBase = "https://cdn.modrinth.com/data/QEv1xmKi/versions/hBjUN0Fq/BlazeandCave%27s%20Advancements%20Pack%20Hardcore.zip",
+            sha256 = "34add6ac14b81917facd976ac3abbc337d40b22d73f029f629e3a174d2e3dee6",
         ),
     )
 }

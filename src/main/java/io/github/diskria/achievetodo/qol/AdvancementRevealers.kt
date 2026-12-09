@@ -5,9 +5,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.config.ModServerConfig
 import io.github.diskria.achievetodo.extensions.Op
-import io.github.diskria.achievetodo.extensions.visibleDisplay
 import io.github.diskria.achievetodo.extensions.hasAnyDone
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.extensions.visibleDisplay
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
 import io.github.diskria.lapis.annotations.Side

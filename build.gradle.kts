@@ -48,6 +48,7 @@ tasks.withType<JavaCompile>().configureEach {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_25
+        freeCompilerArgs.addAll("-Xjsr305=strict")
     }
 }
 
@@ -83,6 +84,8 @@ loom {
             )
             systemProperties.putAll(
                 mapOf(
+                    "MC_DEBUG_ENABLED" to "true",
+
                     "mixin.debug.export" to "true",
                     "mixin.debug.verify" to "true",
                     // "mixin.debug.verbose" to "true",
@@ -129,34 +132,37 @@ loom {
 }
 
 dependencies {
-    // performance & quality
-    runtimeOnly("maven.modrinth:better-render-distance:1.2.3")                     // https://modrinth.com/mod/better-render-distance/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:sodium:mc26.3-0.9.4-fabric")                       // https://modrinth.com/mod/sodium/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:sodium-extra:mc26.3-0.9.7+fabric")                 // https://modrinth.com/mod/sodium-extra/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:reeses-sodium-options:mc26.3-2.2.7+fabric")        // https://modrinth.com/mod/reeses-sodium-options/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:c2me-fabric:0.4.2-alpha.0.126+26.3")               // https://modrinth.com/mod/c2me-fabric/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:zfastnoise:1.1.3+26.3")                            // https://modrinth.com/mod/zfastnoise/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:alternate-current:mc26.3-1.9.0")                   // https://modrinth.com/mod/alternate-current/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:lithium:mc26.3-0.26.6-fabric")                     // https://modrinth.com/mod/lithium/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:async:0.2.6-hotfix+alpha-26.3")                    // https://modrinth.com/mod/async/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:krypton:0.3.2")                                    // https://modrinth.com/mod/krypton/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:ferrite-core:9.0.0-fabric")                        // https://modrinth.com/mod/ferrite-core/versions?g=26.3&l=fabric
+    // Decompiler for exporting mixins as .java files
+    runtimeOnly("net.fabricmc:fabric-fernflower:2.0.0")
 
-    // vanilla+ features
-    runtimeOnly("maven.modrinth:betterf3:20.0.0")                                  // https://modrinth.com/mod/betterf3/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:zoomify:2.17.1+mc26.3")                            // https://modrinth.com/mod/zoomify/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:language-reload:1.7.8+26.3")                       // https://modrinth.com/mod/language-reload/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:third-person-nametags:1.8.0")                      // https://modrinth.com/mod/third-person-nametags/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:particle-interactions:0.10.5+26.3-fabric")         // https://modrinth.com/mod/particle-interactions/versions?g=26.3&l=fabric
-    runtimeOnly("maven.modrinth:shut-up-dead-entities:1.3.1")                      // https://modrinth.com/mod/shut-up-dead-entities/versions?g=26.3&l=fabric
+    // Performance & Quality
+    runtimeOnly("maven.modrinth:better-render-distance:d4j5QWHV")                    // https://modrinth.com/mod/better-render-distance/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:sodium:mc26.4-0.9.4-fabric")                         // https://modrinth.com/mod/sodium/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:sodium-extra:mc26.4-0.9.9+fabric")                   // https://modrinth.com/mod/sodium-extra/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:reeses-sodium-options:mc26.4-2.2.9+fabric")          // https://modrinth.com/mod/reeses-sodium-options/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:c2me-fabric:0.4.2-alpha.0.159+26.4")                 // https://modrinth.com/mod/c2me-fabric/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:zfastnoise:1.1.3+26.3")                           // https://modrinth.com/mod/zfastnoise/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:alternate-current:mc26.4-1.9.0")                     // https://modrinth.com/mod/alternate-current/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:lithium:mc26.4-0.27.0-fabric")                       // https://modrinth.com/mod/lithium/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:async:0.2.6-hotfix+alpha-26.3")                   // https://modrinth.com/mod/async/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:krypton:0.3.2")                                   // https://modrinth.com/mod/krypton/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:ferrite-core:9.0.0-fabric")                       // https://modrinth.com/mod/ferrite-core/versions?g=26.4&l=fabric
 
-    // betterf3
-    runtimeOnly("maven.modrinth:cloth-config:26.3.161+fabric")                     // https://modrinth.com/mod/cloth-config/versions?g=26.3&l=fabric
-    // zoomify
-    runtimeOnly("maven.modrinth:yacl:3.9.7+26.3-fabric")                           // https://modrinth.com/mod/yacl/versions?g=26.3&l=fabric
-    // zfastnoise
-    runtimeOnly("maven.modrinth:zconfig:1.0.0+26.x")                               // https://modrinth.com/mod/zconfig/versions?g=26.3&l=fabric
+    // Vanilla+ Features
+    // runtimeOnly("maven.modrinth:betterf3:20.0.0")                                 // https://modrinth.com/mod/betterf3/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:zoomify:2.17.2+mc26.4")                              // https://modrinth.com/mod/zoomify/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:language-reload:1.7.8+26.3")                      // https://modrinth.com/mod/language-reload/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:third-person-nametags:1.9.0")                        // https://modrinth.com/mod/third-person-nametags/versions?g=26.4&l=fabric
+    // runtimeOnly("maven.modrinth:particle-interactions:0.10.5+26.3-fabric")        // https://modrinth.com/mod/particle-interactions/versions?g=26.4&l=fabric
+    runtimeOnly("maven.modrinth:shut-up-dead-entities:3Nlhervo")                     // https://modrinth.com/mod/shut-up-dead-entities/versions?g=26.4&l=fabric
 
-    // menu
-    runtimeOnly("maven.modrinth:modmenu:21.0.2")                                   // https://modrinth.com/mod/modmenu/versions?g=26.3&l=fabric
+    // BetterF3
+    runtimeOnly("maven.modrinth:cloth-config:26.4.162+fabric")                       // https://modrinth.com/mod/cloth-config/versions?g=26.4&l=fabric
+    // Zoomify
+    runtimeOnly("maven.modrinth:yacl:3.9.12+26.4-fabric")                            // https://modrinth.com/mod/yacl/versions?g=26.4&l=fabric
+    // Fast Noise
+    // runtimeOnly("maven.modrinth:zconfig:1.0.0+26.x")                              // https://modrinth.com/mod/zconfig/versions?g=26.4&l=fabric
+
+    // Menu
+    runtimeOnly("maven.modrinth:modmenu:22.0.0-rc.1")                                // https://modrinth.com/mod/modmenu/versions?g=26.4&l=fabric
 }

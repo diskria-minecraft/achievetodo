@@ -14,9 +14,9 @@ fun <T : Any> T.toNbtOrNull(codec: Codec<T>): Tag? =
 fun <T : Any> Tag.decodeOrNull(codec: Codec<T>): T? =
     codec.parse(NbtOps.INSTANCE, this).result().getOrNull()
 
-fun <O, A : Any> KProperty1<O, A>.withCodec(codec: Codec<A>): RecordCodecBuilder<O, A> =
+fun <O : Any, F : Any> KProperty1<O, F>.withCodec(codec: Codec<F>): RecordCodecBuilder<O, F> =
     codec.fieldOf(name).forGetter(this)
 
-@JvmName("withOptionalCodec")
-fun <O, A : Any> KProperty1<O, A?>.withCodec(codec: Codec<A>): RecordCodecBuilder<O, A?> =
-    codec.optionalFieldOf(name).xmap(Optional<A>::getOrNull, Optional<A>::ofNullable).forGetter(this)
+@JvmName("withCodecNullable")
+fun <O : Any, F : Any> KProperty1<O, F?>.withCodec(codec: Codec<F>): RecordCodecBuilder<O, Optional<F>> =
+    codec.optionalFieldOf(name).forGetter { Optional.ofNullable(get(it)) }

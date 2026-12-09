@@ -3,7 +3,6 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import io.github.diskria.achievetodo.extensions.Op
@@ -11,6 +10,7 @@ import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.client.gui.render.TextureSetup
@@ -44,9 +44,9 @@ abstract class ItemAlphaSupportGraphics {
     @Extension
     var textTempDropShadow: Boolean? = null
 
-    @WrapMethod(method = ["innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V"])
+    @WrapMethod(method = ["innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V"])
     fun fadeBlit(
-        pipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         textureView: GpuTextureView,
         sampler: GpuSampler,
         x0: Int, y0: Int,
@@ -96,7 +96,7 @@ abstract class ItemAlphaSupportRenderer {
         @Local(argsOnly = true, name = ["itemState"]) guiItemState: GuiItemRenderState,
     )
     fun applyItemTempAlpha(
-        pipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         textureSetup: TextureSetup,
         pose: Matrix3x2fc,
         x0: Int, y0: Int,

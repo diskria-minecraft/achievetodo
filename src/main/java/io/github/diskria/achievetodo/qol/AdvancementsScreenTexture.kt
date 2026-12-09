@@ -3,10 +3,10 @@ package io.github.diskria.achievetodo.qol
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.advancements.AdvancementType
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.texture.SpriteContents
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.client.resources.metadata.animation.FrameSize
@@ -100,7 +100,7 @@ val AdvancementWidget.frameSpritePadV
 
 fun AdvancementsScreenTexture.ReusablePixel.draw(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         texture,
         x, y,
         u.toFloat(), v.toFloat(),

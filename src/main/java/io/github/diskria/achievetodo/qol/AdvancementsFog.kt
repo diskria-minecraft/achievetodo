@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.*
 import io.github.diskria.achievetodo.utils.itemTempAlpha
 import io.github.diskria.achievetodo.utils.parent
@@ -21,6 +20,7 @@ import net.minecraft.advancements.AdvancementNode
 import net.minecraft.advancements.AdvancementType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
@@ -293,13 +293,13 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
         method = ["extractRenderState"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
         )]
     )
     fun hideFogHintFrame(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
-        location: Identifier,
+        pipeline: GuiPipeline,
+        texture: Identifier,
         x: Int, y: Int,
         width: Int, height: Int,
     ) = !isFogHint

@@ -3,9 +3,7 @@ package io.github.diskria.achievetodo.qol
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
-import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.blaze3d.platform.cursor.CursorType
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.extensions.toEven
@@ -18,6 +16,7 @@ import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
@@ -162,7 +161,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         val rightEdge = windowRight + rightTabsWidth + clearance
         val bottomEdge = windowBottom + bottomTabsHeight + clearance
         val windowBounds = ScreenRectangle(leftEdge, topEdge, rightEdge - leftEdge, bottomEdge - topEdge)
-        layout.visitWidgets { it.visible = !it.rectangle.intersects(windowBounds) }
+        layout.visitWidgets { it.isVisible = !it.rectangle.intersects(windowBounds) }
         tabs.values.forEach { it.clampScroll() }
     }
 
@@ -174,19 +173,15 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     }
 
     @WrapOperation(
-        method = ["extractWindow(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"],
+        method = ["extractWindow(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
         )]
-    )
-    context(
-        @Local(argsOnly = true, name = ["mouseX"]) mouseX: Int,
-        @Local(argsOnly = true, name = ["mouseY"]) mouseY: Int,
     )
     fun renderWindow(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         texture: Identifier,
         x: Int, y: Int,
         u: Float, v: Float,
@@ -195,14 +190,14 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         op: Op<Unit>
     ) {
         graphics.blitNineSlicedSprite(
-            renderPipeline,
+            pipeline,
             AdvancementsScreenTexture.SPRITE,
             AdvancementsScreenTexture.NINE_SLICE,
             x, y,
             windowWidth, windowHeight,
             CommonColors.WHITE
         )
-        drawResizeGrip(graphics, mouseX, mouseY)
+        drawResizeGrip(graphics, graphics.mouseX(), graphics.mouseY())
     }
 
     private fun drawResizeGrip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
@@ -328,13 +323,13 @@ abstract class ResizableAdvancementTab {
     fun modifyTreeHeight(original: Int): Int = advancementsScreen.treeHeight
 
     @ModifyExpressionValue(
-        method = ["extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"],
+        method = ["centerIfNeeded"],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.WIDTH / 2}"])]
     )
     fun modifyTreeCenterX(original: Int): Int = advancementsScreen.treeWidth / 2
 
     @ModifyExpressionValue(
-        method = ["extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"],
+        method = ["centerIfNeeded"],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.HEIGHT / 2}"])]
     )
     fun modifyTreeCenterY(original: Int): Int = advancementsScreen.treeHeight / 2
@@ -355,7 +350,7 @@ abstract class ResizableAdvancementTab {
 
     @WrapOperation(
         method = ["tick(II)V"],
-        at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F", ordinal = 0)]
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F", ordinal = 0)]
     )
     fun smoothFadeIn(value: Float, min: Float, max: Float, op: Op<Float>): Float {
         val distance = max - fade
@@ -366,7 +361,7 @@ abstract class ResizableAdvancementTab {
 
     @WrapOperation(
         method = ["tick(II)V"],
-        at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F", ordinal = 1)]
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F", ordinal = 1)]
     )
     fun smoothFadeOut(value: Float, min: Float, max: Float, op: Op<Float>): Float {
         val distance = fade - min

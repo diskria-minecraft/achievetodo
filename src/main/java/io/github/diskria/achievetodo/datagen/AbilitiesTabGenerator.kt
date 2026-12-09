@@ -7,12 +7,13 @@ import com.google.gson.JsonPrimitive
 import com.mojang.serialization.Codec
 import com.mojang.serialization.JsonOps
 import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.abilities.AbilityType
 import io.github.diskria.achievetodo.client.gui.DesignCodePalette
 import io.github.diskria.achievetodo.extensions.buildTechnicalAdvancement
 import io.github.diskria.achievetodo.extensions.withFooterStyle
+import io.github.diskria.achievetodo.qol.BacapLang
 import io.github.diskria.achievetodo.qol.FlashAdvancementClickEvent
-import io.github.diskria.achievetodo.qol.I18N
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
 import net.minecraft.advancements.Advancement
 import net.minecraft.advancements.AdvancementRewards
@@ -61,7 +62,7 @@ class AbilitiesTabGenerator(
             rootDisplay(
                 /* icon = */ Items.BARRIER,
                 /* title = */ Component.literal(AchieveToDoMod.NAME),
-                /* description = */ Component.translatable("achievetodo.description"),
+                /* description = */ ModLang.abilitiesTabRootDescription,
                 /* background = */ TextureMapping.getBlockTexture(BACKGROUND).sprite(),
                 /* frame = */ AdvancementType.TASK,
                 /* showToast = */ false,
@@ -107,23 +108,22 @@ class AbilitiesTabGenerator(
         val advancementId = buildAdvancementId(ability)
         val flashAdvancement = requireNotNull(FlashAdvancementClickEvent.create(advancementId))
         val color = DesignCodePalette.TEXT_COLOR
-        val displayTitle = ability.title.withStyle(color)
-        val title = displayTitle.copy().withStyle {
-            val tooltip = Component.empty()
-                .append(displayTitle)
+        val coloredTitle = ability.title.copy().withStyle(color)
+        val title = coloredTitle.copy().withStyle {
+            val tooltipText = Component.empty()
+                .append(coloredTitle)
                 .append(CommonComponents.NEW_LINE)
-                .append(ability.description.withStyle(color))
+                .append(ability.description.copy().withStyle(color))
                 .append(CommonComponents.NEW_LINE)
-                .append(I18N.tab(AchieveToDoMod.NAME).withFooterStyle())
-                .append(FlashAdvancementClickEvent.clickableFooter)
-            val showTooltip = HoverEvent.ShowText(tooltip)
+                .append(BacapLang.formatTab(AchieveToDoMod.NAME).withFooterStyle())
+                .append(FlashAdvancementClickEvent.clickableHint)
+            val showTooltip = HoverEvent.ShowText(tooltipText)
             it.withHoverEvent(showTooltip).withClickEvent(flashAdvancement)
         }
         val atSelf = EntitySelector.COMPILABLE_CODEC.parse(
             JsonOps.INSTANCE, JsonPrimitive(EntitySelectors.SELF)
         ).getOrThrow()
-        val message = Component.translatable(
-            "${AchieveToDoMod.ID}.ability_unlocked_chat_message",
+        val message = ModLang.abilityUnlockedChatMessage(
             Component.selector(atSelf, Optional.empty()),
             ComponentUtils.wrapInSquareBrackets(title).withStyle(color)
         )
@@ -154,7 +154,7 @@ private val impossibleCriterion = CriteriaTriggers.IMPOSSIBLE.createCriterion(Im
 private val gson = Gson()
 
 context(jsonSerializer: RegistryOps<JsonElement>)
-private fun <T> T.toCompactJson(codec: Codec<T>): String =
+private fun <T : Any> T.toCompactJson(codec: Codec<T>): String =
     gson.toJson(codec.encodeStart(jsonSerializer, this).orThrow.asJsonObject)
 
 private fun CachedOutput.writeText(text: String, path: Path): CompletableFuture<*> =

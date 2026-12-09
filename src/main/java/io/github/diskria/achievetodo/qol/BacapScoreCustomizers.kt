@@ -8,6 +8,7 @@ import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.getProgressFor
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.toBrandGradientComponent
+import io.github.diskria.achievetodo.VanillaLang
 import io.github.diskria.lapis.annotations.Extension
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
@@ -49,16 +50,16 @@ abstract class BacapScoreboardObjectiveCustomizer {
 
     @ModifyReturnValue(method = ["getDisplayName"], at = [At("RETURN")])
     fun Objective.customizeDisplayName(original: Component): Component {
-        val mode = BacapScoreboardMode.ALL[name] ?: return original
-        return mode.title.withStyle {
-            val showTooltip = HoverEvent.ShowText(mode.tooltip)
+        val mode = BacapMode.ALL[name] ?: return original
+        return mode.displayName.withStyle {
+            val showTooltip = HoverEvent.ShowText(mode.tooltipText)
             original.style.withHoverEvent(showTooltip)
         }
     }
 
     @ModifyReturnValue(method = ["numberFormatOrDefault"], at = [At("RETURN")])
     fun Objective.customizeNumberFormat(original: NumberFormat) =
-        if (name in BacapScoreboardMode.ALL) BacapScoreFormat else original
+        if (name in BacapMode.ALL) BacapScoreFormat else original
 }
 
 @KMixin<Entity>(Side.Client)
@@ -69,7 +70,7 @@ abstract class BacapScoreboardEntityBelowNameCustomizer {
         @Local(name = ["formattedValue"]) formattedValue: Component,
     )
     fun customizeBelowName(original: Component?): Component? =
-        if (objective.name in BacapScoreboardMode.ALL) {
+        if (objective.name in BacapMode.ALL) {
             CommonComponents.optionNameValue(objective.displayName, formattedValue)
         } else original
 }
@@ -104,7 +105,7 @@ abstract class BacapScoreGameOverCustomizer {
         val advancementLegendProgress = clientAdvancements.getProgressFor(ADVANCEMENT_LEGEND_ID)
             ?.getColoredProgressText()
             ?: return original
-        return CommonComponents.optionNameValue(I18N.ADVANCEMENTS, advancementLegendProgress)
+        return CommonComponents.optionNameValue(VanillaLang.advancements, advancementLegendProgress)
     }
 
     @KShadow(PRIVATE, FINAL)

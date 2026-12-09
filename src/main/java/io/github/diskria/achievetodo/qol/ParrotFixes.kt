@@ -10,16 +10,11 @@ import io.github.diskria.lapis.annotations.Side
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Holder
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.animal.parrot.Parrot
-import net.minecraft.world.item.JukeboxSong
-import net.minecraft.world.item.JukeboxSongPlayer
-import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.block.Blocks
-import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
 import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
@@ -28,7 +23,6 @@ import javax.lang.model.element.Modifier
 // because i <3 parrots
 @KMixin<Parrot>(Side.Common)
 abstract class ParrotFlapPrecisionFix {
-
     @WrapOperation(
         method = ["calculateFlapping"],
         at = [At(

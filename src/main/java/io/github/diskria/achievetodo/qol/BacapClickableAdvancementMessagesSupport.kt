@@ -2,20 +2,12 @@ package io.github.diskria.achievetodo.qol
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
-import com.llamalad7.mixinextras.sugar.Cancellable
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.context.CommandContext
-import io.github.diskria.achievetodo.AchieveToDoMod
-import io.github.diskria.achievetodo.extensions.*
+import io.github.diskria.achievetodo.extensions.Op
+import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.extensions.withFooterStyle
 import io.github.diskria.lapis.annotations.*
-import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.ChatScreen
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
-import net.minecraft.client.multiplayer.ClientPacketListener
-import net.minecraft.client.player.LocalPlayer
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.ExecutionCommandSource
 import net.minecraft.commands.arguments.ComponentArgument
@@ -30,64 +22,11 @@ import net.minecraft.network.chat.contents.NbtContents
 import net.minecraft.network.chat.contents.ObjectContents
 import net.minecraft.network.chat.contents.SelectorContents
 import net.minecraft.network.chat.contents.TranslatableContents
-import net.minecraft.network.protocol.Packet
-import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket
 import net.minecraft.resources.Identifier
 import org.spongepowered.asm.mixin.injection.At
-import java.util.*
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 import kotlin.jvm.optionals.getOrNull
-
-object FlashAdvancementClickEvent {
-
-    val CUSTOM_ID = AchieveToDoMod.getIdentifier("action/flash_advancement")
-
-    val clickableFooter = Component.empty()
-        .append(CommonComponents.NEW_LINE)
-        .append("-> (").append(I18N.CLICK_TO_VIEW).append(")")
-        .withFooterStyle()
-
-    fun create(advancementId: Identifier): ClickEvent.Custom? =
-        advancementId.toNbtOrNull(Identifier.CODEC)?.let { ClickEvent.Custom(CUSTOM_ID, Optional.of(it)) }
-}
-
-@KMixin<Screen>(Side.Client)
-abstract class FlashAdvancementActionClickListener {
-    companion object {
-        @WrapOperation(
-            method = ["defaultHandleGameClickEvent"],
-            at = [At(
-                value = "INVOKE",
-                target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;send(Lnet/minecraft/network/protocol/Packet;)V"
-            )]
-        )
-        context(
-            @Local(argsOnly = true, name = ["minecraft"]) minecraft: Minecraft,
-            @Local(argsOnly = true, name = ["activeScreen"]) currentScreen: Screen,
-            @Local(name = ["player"]) player: LocalPlayer,
-            @Cancellable cancel: Cancel
-        )
-        fun onFlashAdvancementActionClick(connection: ClientPacketListener, packet: Packet<*>, op: Op<Unit>) {
-            if (packet !is ServerboundCustomClickActionPacket || packet.id != FlashAdvancementClickEvent.CUSTOM_ID) {
-                return op(connection, packet)
-            }
-            val advancementId = packet.payload.getOrNull()?.decodeOrNull(Identifier.CODEC) ?: return cancel()
-            val clientAdvancements = player.connection.advancements
-            val advancementProgress = clientAdvancements.getProgressFor(advancementId)
-            val returnScreen = if (currentScreen is ChatScreen) null else currentScreen
-            val advancementsScreen = AdvancementsScreen(clientAdvancements, returnScreen)
-            minecraft.gui.setScreen(advancementsScreen)
-            val flashingMode = if (advancementProgress?.isDone == true) {
-                AdvancementFlashingMode.OBTAINED_STATUS
-            } else {
-                AdvancementFlashingMode.FRAME
-            }
-            advancementsScreen.startFlashing(advancementId, flashingMode)
-            return cancel()
-        }
-    }
-}
 
 private class DoneAdvancementFunction<T : Any>(
     delegate: InstantiatedFunction<T>,
@@ -101,20 +40,14 @@ private class DoneAdvancementFunction<T : Any>(
 
 @KMixin<MacroFunction<*>>(Side.Common)
 abstract class AdvancementDoneScopedMacro {
-    @WrapMethod(method = ["instantiate"])
-    fun MacroFunction<*>.initDoneAdvancementFunction(
-        args: CompoundTag,
-        dispatcher: CommandDispatcher<*>,
-        op: Op<InstantiatedFunction<*>>
-    ): InstantiatedFunction<*> {
-        if (id() != DoneAdvancementFunction.ID) return op(args, dispatcher)
-        var advId = args.getString(DoneAdvancementFunction.ADV_ID_ARGUMENT).getOrNull() ?: return op(args, dispatcher)
-        if (advId == "blazeandcave:bacap/benchmarking") {
-            advId = "minecraft:story/root"
-            args.putString(DoneAdvancementFunction.ADV_ID_ARGUMENT, advId)
-        }
-        val original = op(args, dispatcher)
-        val advancementId = Identifier.tryParse(advId) ?: return original
+    @ModifyReturnValue(method = ["instantiate"], at = [At("TAIL")])
+    context(
+        @Local(argsOnly = true, name = ["arguments"]) arguments: CompoundTag?,
+    )
+    fun MacroFunction<*>.initDoneAdvancementFunction(original: InstantiatedFunction<*>): InstantiatedFunction<*> {
+        if (arguments == null || id() != DoneAdvancementFunction.ID) return original
+        val rawId = arguments.getString(DoneAdvancementFunction.ADV_ID_ARGUMENT).getOrNull() ?: return original
+        val advancementId = Identifier.tryParse(rawId) ?: return original
         return DoneAdvancementFunction(original, advancementId)
     }
 }
@@ -179,10 +112,12 @@ abstract class AdvancementDoneMessageCustomizer {
             val flashAdvancement = FlashAdvancementClickEvent.create(doneAdvancementId) ?: return original
             if (doneAdvancement.value.isRoot) {
                 val translateKey = (original.contents as? TranslatableContents)?.key ?: return original
-                val (tabName) = I18N.TAB_UNLOCKED_REGEX.matchEntire(translateKey)?.destructured ?: return original
+                val (tabName) = BacapLang.TAB_UNLOCKED_REGEX.matchEntire(translateKey)?.destructured
+                    ?: return original
                 return original.copy().withStyle {
-                    val tooltip = I18N.tab(tabName).withFooterStyle().append(FlashAdvancementClickEvent.clickableFooter)
-                    val showTooltip = HoverEvent.ShowText(tooltip)
+                    val showTooltip = HoverEvent.ShowText(
+                        BacapLang.formatTab(tabName).withFooterStyle().append(FlashAdvancementClickEvent.clickableHint)
+                    )
                     it.withHoverEvent(showTooltip).withClickEvent(flashAdvancement)
                 }
             }
@@ -193,9 +128,10 @@ abstract class AdvancementDoneMessageCustomizer {
             val result = MutableComponent.create(contents.transform(clickEvent))
             result.style = run {
                 if (style.clickEvent != null) return@run style
-                val bacTooltip = (style.hoverEvent as? HoverEvent.ShowText)?.value ?: return@run style
-                val atdTooltip = bacTooltip.copy().append(FlashAdvancementClickEvent.clickableFooter)
-                val showTooltip = HoverEvent.ShowText(atdTooltip)
+                val originalText = (style.hoverEvent as? HoverEvent.ShowText)?.value ?: return@run style
+                val showTooltip = HoverEvent.ShowText(
+                    originalText.copy().append(FlashAdvancementClickEvent.clickableHint)
+                )
                 style.withHoverEvent(showTooltip).withClickEvent(clickEvent)
             }
             siblings.forEach { result.append(it.withClickableHover(clickEvent)) }

@@ -7,6 +7,7 @@ import io.github.diskria.achievetodo.client.gui.DesignCodePalette
 import io.github.diskria.achievetodo.client.gui.UnlockedToastType
 import io.github.diskria.achievetodo.datagen.AbilitiesTabGenerator
 import io.github.diskria.achievetodo.extensions.armorMaterial
+import io.github.diskria.achievetodo.extensions.immutable
 import io.github.diskria.achievetodo.landmarks.LandmarkType
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
@@ -278,8 +279,8 @@ enum class AbilityType(
             else -> null
         }
 
-    val title: MutableComponent get() = AchieveToDoClient.translate("ability.$id.name")
-    val description: MutableComponent get() = AchieveToDoClient.translate("ability.$id.description")
+    val title = AchieveToDoClient.translate("ability.$id.name").immutable()
+    val description = AchieveToDoClient.translate("ability.$id.description").immutable()
 
     val chaosTemperature: Int
         get() = when (this) {

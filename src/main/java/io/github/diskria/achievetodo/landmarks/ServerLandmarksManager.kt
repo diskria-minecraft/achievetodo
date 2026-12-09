@@ -179,7 +179,7 @@ abstract class StructureLandmarkNbt {
     @Extension
     var landmark: Landmark? = null
 
-    @ModifyReturnValue(method = ["createTag"], at = [At(value = "RETURN", ordinal = 1)])
+    @ModifyReturnValue(method = ["createTag"], at = [At(value = "RETURN")])
     fun saveToNbt(compound: CompoundTag) = compound.apply {
         landmarkType?.toNbtOrNull(LandmarkType.CODEC)?.let { put(LANDMARK_TYPE_TAG_NAME, it) }
         landmark?.toNbtOrNull(Landmark.CODEC)?.let { put(LANDMARK_TAG_NAME, it) }
@@ -189,7 +189,7 @@ abstract class StructureLandmarkNbt {
         private const val LANDMARK_TYPE_TAG_NAME = "achievetodo_landmarkType"
         private const val LANDMARK_TAG_NAME = "achievetodo_landmark"
 
-        @ModifyReturnValue(method = ["loadStaticStart"], at = [At(value = "RETURN", ordinal = 2)])
+        @ModifyReturnValue(method = ["load"], at = [At(value = "RETURN", ordinal = 1)])
         context(
             @Local(argsOnly = true, name = ["tag"]) compound: CompoundTag,
         )

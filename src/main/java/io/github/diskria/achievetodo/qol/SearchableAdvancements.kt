@@ -9,20 +9,22 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorTypes
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.extensions.*
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.ReusablePixel
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Window
 import io.github.diskria.achievetodo.utils.*
+import io.github.diskria.achievetodo.VanillaLang
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.ChatFormatting
 import net.minecraft.advancements.*
 import net.minecraft.client.data.models.model.TextureMapping
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType.*
@@ -33,7 +35,6 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.PreeditEvent
 import net.minecraft.client.multiplayer.ClientAdvancements
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.component.DataComponents
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.CommonComponents
@@ -52,8 +53,6 @@ import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
-private val SEARCH_TITLE = Component.translatable("gui.recipebook.search_hint")
-
 enum class AdvancementsActionButton(val icon: List<String>) {
     DICE_ROLL(
         icon = listOf(
@@ -68,7 +67,7 @@ enum class AdvancementsActionButton(val icon: List<String>) {
         ),
     );
 
-    val title = Component.translatable("advancements_search.action.${name.lowercase()}")
+    val displayName = context(this) { ModLang.advancementsAction() }
 
     companion object {
         val RTL_ORDER = entries.reversed()
@@ -119,7 +118,7 @@ enum class AdvancementsSearchMode(val icon: List<String>, val usesVirtualTab: Bo
         requiresQuery = false,
     );
 
-    val title = Component.translatable("advancements_search.mode.${name.lowercase()}")
+    val displayName = context(this) { ModLang.advancementsSearchMode() }
 
     companion object {
         val RTL_ORDER = entries.reversed()
@@ -147,7 +146,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
     private val boxX get() = screen.treeRight + Tree.BORDER_SIZE - SearchTexture.Box.WIDTH
     private val boxY get() = windowTop + Window.BEVEL_SIZE + (Window.HEADER_HEIGHT - SearchTexture.Box.HEIGHT) / 2
     private val buttonY get() = boxY + (SearchTexture.Box.HEIGHT - BUTTON_ICON_SIZE) / 2
-    private val allButtonsX get() = forEachActionButton(forEachModeButton { _, _, _ -> }) { _, _, _ -> }
+    private val buttonsX get() = forEachActionButton(forEachModeButton { _, _, _ -> }) { _, _, _ -> }
     private val advancementTextCache = mutableMapOf<DisplayInfo, String>()
     private val requirementTextCache = mutableMapOf<RequirementDisplayInfo, String>()
 
@@ -238,7 +237,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
             /* y = */ 0,
             /* width = */ SearchTexture.Box.WIDTH - EDIT_TEXT_PADDING * 2 - cursorWidth,
             /* height = */ screen.font.lineHeight,
-            /* narration = */ SEARCH_TITLE,
+            /* narration = */ VanillaLang.search,
         ).apply {
             isBordered = false
             @Suppress("UsePropertyAccessSyntax") setMaxLength(50)
@@ -253,20 +252,12 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         method = ["extractRenderState"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementsScreen;extractTooltips(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"
+            target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementsScreen;extractTooltips(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
         )]
     )
-    context(
-        @Local(argsOnly = true, name = ["a"]) deltaTicks: Float,
-    )
-    fun extractSearch(
-        screen: AdvancementsScreen,
-        graphics: GuiGraphicsExtractor,
-        mouseX: Int, mouseY: Int,
-        op: Op<Unit>
-    ) {
+    fun extractSearch(screen: AdvancementsScreen, graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             SearchTexture.ID,
             boxX, boxY,
             SearchTexture.Box.U.toFloat(), SearchTexture.Box.V.toFloat(),
@@ -276,10 +267,10 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         editText?.apply {
             x = boxX + EDIT_TEXT_PADDING
             y = boxY + EDIT_TEXT_PADDING
-            extractRenderState(graphics, mouseX, mouseY, deltaTicks)
+            extractRenderState(graphics)
         }
-        extractHeaderButtons(graphics, mouseX, mouseY)
-        op(screen, graphics, mouseX, mouseY)
+        extractButtons(graphics)
+        op(screen, graphics)
     }
 
     @WrapOperation(
@@ -301,10 +292,10 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         val mode = activeSearchMode
         val finalText = when {
             mode == null || !mode.usesVirtualTab -> text
-            !mode.requiresQuery && searchQuery.isEmpty() -> mode.title
-            else -> SEARCH_TITLE
+            !mode.requiresQuery && searchQuery.isEmpty() -> mode.displayName
+            else -> VanillaLang.search
         }
-        val right = allButtonsX - BUTTONS_LEFT_MARGIN
+        val right = buttonsX - BUTTONS_LEFT_MARGIN
         if (x + font.width(finalText) <= right) {
             return op(graphics, font, finalText, x, y, color, dropShadow)
         }
@@ -327,7 +318,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         }
         val mouseX = event.x.toInt()
         val mouseY = event.y.toInt()
-        val modesLeftX = forEachModeButton { mode, buttonX, buttonY ->
+        val modeButtonsX = forEachModeButton { mode, buttonX, buttonY ->
             if (isHoveringButton(mouseX, mouseY, buttonX, buttonY)) {
                 preferredSearchMode = mode
                 val canActivate = !mode.requiresQuery || searchQuery.isNotEmpty()
@@ -335,7 +326,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
                 return true
             }
         }
-        forEachActionButton(modesLeftX) { action, buttonX, buttonY ->
+        forEachActionButton(modeButtonsX) { action, buttonX, buttonY ->
             if (isHoveringButton(mouseX, mouseY, buttonX, buttonY)) {
                 onActionClick(action)
                 return true
@@ -377,9 +368,9 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
     }
 
     @WrapMethod(method = ["extractWindow"])
-    fun insertBehindWindowStratum(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, op: Op<Unit>) {
+    fun insertBehindWindowStratum(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         graphics.nextStratum()
-        op(graphics, mouseX, mouseY)
+        op(graphics)
     }
 
     @Extension
@@ -422,7 +413,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         val right = screen.treeRight - Tree.PADDING
         val bottom = top + font.lineHeight
         graphics.textRenderer().acceptScrollingWithDefaultCenter(
-            Component.translatable("advancements_search.nothing_found", searchQuery),
+            ModLang.advancementsNotFound(searchQuery),
             left, right,
             top, bottom,
         )
@@ -460,38 +451,32 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         }
     }
 
-    private fun extractHeaderButtons(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+    private fun extractButtons(graphics: GuiGraphicsExtractor) {
         val selectedMode = activeSearchMode ?: preferredSearchMode
-
-        val modesLeftX = forEachModeButton { mode, buttonX, buttonY ->
+        val modeButtonsX = forEachModeButton { mode, buttonX, buttonY ->
             val isActive = mode == activeSearchMode
             val isSelected = mode == selectedMode
             val pixel = if (isActive) ReusablePixel.GOLD else ReusablePixel.SHADOW
             val offsetY = if (isSelected) -1 else 0
             drawPixelIcon(graphics, mode.icon, buttonX, buttonY, pixel, offsetY)
             if (isSelected) {
-                (0 until BUTTON_ICON_SIZE).forEach { dx ->
-                    pixel.draw(graphics, buttonX + dx, buttonY + BUTTON_ICON_SIZE)
-                }
+                repeat(BUTTON_ICON_SIZE) { dx -> pixel.draw(graphics, buttonX + dx, buttonY + BUTTON_ICON_SIZE) }
             }
-            if (isHoveringButton(mouseX, mouseY, buttonX, buttonY)) {
+            if (isHoveringButton(graphics.mouseX(), graphics.mouseY(), buttonX, buttonY)) {
                 graphics.requestCursor(CursorTypes.POINTING_HAND)
-                graphics.setTooltipForNextFrame(screen.font, mode.title, mouseX, mouseY)
+                graphics.setTooltipForNextFrame(screen.font, mode.displayName, graphics.mouseX(), graphics.mouseY())
             }
         }
-        val separatorX = modesLeftX - ACTIONS_SEPARATOR_SPACING - ACTIONS_SEPARATOR_WIDTH
-        val separatorHeight = 2
-        val separatorStartY = buttonY + (BUTTON_ICON_SIZE - separatorHeight) / 2
-        (0 until separatorHeight).forEach { dy ->
-            ReusablePixel.HIGHLIGHT.draw(graphics, separatorX, separatorStartY + dy)
-        }
-        forEachActionButton(modesLeftX) { action, buttonX, buttonY ->
-            val isHovered = isHoveringButton(mouseX, mouseY, buttonX, buttonY)
+        val separatorX = modeButtonsX - ACTIONS_SEPARATOR_SPACING - ACTIONS_SEPARATOR_WIDTH
+        val separatorY = buttonY + (BUTTON_ICON_SIZE - ACTIONS_SEPARATOR_HEIGHT) / 2
+        repeat(ACTIONS_SEPARATOR_HEIGHT) { dy -> ReusablePixel.HIGHLIGHT.draw(graphics, separatorX, separatorY + dy) }
+        forEachActionButton(modeButtonsX) { action, buttonX, buttonY ->
+            val isHovered = isHoveringButton(graphics.mouseX(), graphics.mouseY(), buttonX, buttonY)
             val pixel = if (isHovered) ReusablePixel.GOLD else ReusablePixel.SHADOW
             drawPixelIcon(graphics, action.icon, buttonX, buttonY, pixel)
             if (isHovered) {
                 graphics.requestCursor(CursorTypes.POINTING_HAND)
-                graphics.setTooltipForNextFrame(screen.font, action.title, mouseX, mouseY)
+                graphics.setTooltipForNextFrame(screen.font, action.displayName, graphics.mouseX(), graphics.mouseY())
             }
         }
     }
@@ -523,10 +508,10 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
     }
 
     private inline fun forEachActionButton(
-        modesLeftX: Int,
+        modeButtonsX: Int,
         block: (action: AdvancementsActionButton, x: Int, y: Int) -> Unit,
     ): Int {
-        val separatorX = modesLeftX - ACTIONS_SEPARATOR_SPACING - ACTIONS_SEPARATOR_WIDTH
+        val separatorX = modeButtonsX - ACTIONS_SEPARATOR_SPACING - ACTIONS_SEPARATOR_WIDTH
         var buttonX = separatorX - ACTIONS_SEPARATOR_SPACING
         AdvancementsActionButton.RTL_ORDER.forEachIndexed { index, action ->
             if (index > 0) buttonX -= BUTTONS_SPACING
@@ -536,8 +521,8 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         return buttonX
     }
 
-    private fun isHoveringButton(mouseX: Int, mouseY: Int, x: Int, y: Int): Boolean =
-        mouseX in x..<(x + BUTTON_ICON_SIZE) && mouseY in y..<(y + BUTTON_ICON_SIZE)
+    private fun isHoveringButton(mouseX: Int, mouseY: Int, buttonX: Int, buttonY: Int): Boolean =
+        mouseX in buttonX..<(buttonX + BUTTON_ICON_SIZE) && mouseY in buttonY..<(buttonY + BUTTON_ICON_SIZE)
 
     private fun onActionClick(action: AdvancementsActionButton) {
         when (action) {
@@ -598,8 +583,10 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         private const val BUTTONS_RIGHT_MARGIN = Tree.HORIZONTAL_MARGIN
         private const val BUTTONS_SPACING = 6
         private const val BUTTON_ICON_SIZE = 8
+
         private const val ACTIONS_SEPARATOR_SPACING = 4
         private const val ACTIONS_SEPARATOR_WIDTH = 1
+        private const val ACTIONS_SEPARATOR_HEIGHT = 4
 
         private val CONFUSED_EVEN_LABEL = Component.literal(":/")
         private val CONFUSED_ODD_LABEL = Component.literal(":\\")
@@ -670,7 +657,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
     }
 
     @WrapMethod(method = ["extractRenderState"])
-    fun updateGridBounds(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, deltaTicks: Float, op: Op<Unit>) {
+    fun updateGridBounds(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         if (screen.activeSearchMode == AdvancementsSearchMode.GRID) {
             val treeWidth = screen.treeWidth
             val columnsCount = treeWidth / Widget.FRAME_ITEM_MAX_SIZE
@@ -682,7 +669,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
                 updateGrid()
             }
         }
-        op(graphics, mouseX, mouseY, deltaTicks)
+        op(graphics)
     }
 
     @ModifyExpressionValue(
@@ -758,12 +745,12 @@ abstract class AdvancementsSearchGridModeTab(@Origin val tab: AdvancementTab) {
         method = ["extractContents"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
         )]
     )
     fun hideBackground(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         texture: Identifier,
         x: Int, y: Int,
         u: Float, v: Float,
@@ -786,7 +773,7 @@ abstract class AdvancementsSearchGridModeTab(@Origin val tab: AdvancementTab) {
     ) = !isGridSearchResults
 
     companion object {
-        val VIRTUAL_TAB_ID = AchieveToDoMod.getIdentifier("advancements_search/root")
+        val VIRTUAL_TAB_ID = Identifier.fromNamespaceAndPath("advancements_explorer", "search/grid_mode/root")
     }
 }
 
@@ -868,12 +855,12 @@ abstract class AdvancementsSearchTreeModeWidget(@Origin val widget: AdvancementW
         method = ["extractRenderState"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
         )]
     )
     fun hideFrame(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         texture: Identifier,
         x: Int, y: Int,
         width: Int, height: Int,
@@ -973,20 +960,19 @@ abstract class LurkingAdvancementTab(@Origin private val tab: AdvancementTab) {
     fun lurkTab(
         graphics: GuiGraphicsExtractor,
         windowLeft: Int, windowTop: Int,
-        mouseX: Int, mouseY: Int,
         selected: Boolean,
         op: Op<Unit>
     ) {
         isTabSelected = selected
         if (isTabHovered || isTabSelected || !isLurking) {
-            return op(graphics, windowLeft, windowTop, mouseX, mouseY, selected)
+            return op(graphics, windowLeft, windowTop, selected)
         }
         tab.screen.renderBehindWindow(graphics) {
             graphics.spriteTempAlpha = LURK_ALPHA
             graphics.spriteTempTint = ARGB.colorFromFloat(1f, LURK_TINT, LURK_TINT, LURK_TINT)
             try {
                 val (dx, dy) = lurkOffset
-                op(graphics, windowLeft + dx, windowTop + dy, Int.MIN_VALUE, Int.MIN_VALUE, false)
+                op(graphics, windowLeft + dx, windowTop + dy, false)
             } finally {
                 graphics.spriteTempAlpha = null
                 graphics.spriteTempTint = null

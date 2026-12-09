@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState
 import net.minecraft.network.chat.Component
 
 @Environment(EnvType.CLIENT)
-class ModServerConfigTab(private val state: WorldCreationUiState) : GridLayoutTab(AchieveToDoMod.COLORED_NAME) {
+class ModServerConfigTab(private val state: WorldCreationUiState) : GridLayoutTab() {
 
     private var config: ModServerConfig
         get() = state.modServerConfig

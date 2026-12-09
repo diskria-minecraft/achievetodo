@@ -3,7 +3,7 @@ package io.github.diskria.achievetodo.qol
 import com.mojang.datafixers.util.Either
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
-import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.VanillaLang
 import io.github.diskria.achievetodo.extensions.capitalized
 import io.github.diskria.achievetodo.extensions.withCodec
 import io.github.diskria.achievetodo.extensions.wrapInParentheses
@@ -79,7 +79,7 @@ class AdvancementOverridesReloadListener : SimpleJsonResourceReloadListener<Adva
 
         fun register() {
             ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
-                AchieveToDoMod.getIdentifier(PATH_PREFIX),
+                Identifier.fromNamespaceAndPath("advancements_explorer", PATH_PREFIX),
                 AdvancementOverridesReloadListener()
             )
         }
@@ -97,7 +97,7 @@ data class AdvancementOverride(
                     instance.group(
                         Manual::title.withCodec(ComponentSerialization.CODEC),
                         Manual::icon.withCodec(ItemStackTemplate.CODEC),
-                    ).apply(instance, ::Manual)
+                    ).apply(instance) { title, icon -> Manual(title, icon.getOrNull()) }
                 }
             }
         }
@@ -217,7 +217,7 @@ private enum class Domain {
             val displayName = Component.empty().apply {
                 variant.author.getOrNull()?.let { append(it).append(" - ") }
                 variant.title.getOrNull()?.let { append(it).append(CommonComponents.SPACE) }
-                append(Component.translatable("painting.dimensions", variant.width, variant.height).wrapInParentheses())
+                append(VanillaLang.paintingDimensions(variant.width, variant.height).wrapInParentheses())
             }
             return Display(displayName, stack)
         }

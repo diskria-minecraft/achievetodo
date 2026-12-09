@@ -21,7 +21,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.tabs.GridLayoutTab
 import net.minecraft.client.gui.components.tabs.MenuTabBar
-import net.minecraft.client.gui.components.tabs.Tab
 import net.minecraft.client.gui.layouts.GridLayout
 import net.minecraft.client.gui.layouts.SpacerElement
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
@@ -96,17 +95,14 @@ abstract class ModServerConfigTabInjector(@Origin val screen: CreateWorldScreen)
         method = ["init"],
         at = [At(
             value = "INVOKE",
-            target = $$"Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;addTabs([Lnet/minecraft/client/gui/components/tabs/Tab;)Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;"
+            target = $$"Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;build()Lnet/minecraft/client/gui/components/tabs/MenuTabBar;"
         )]
     )
-    fun CreateWorldScreen.injectModServerConfigTab(
-        barBuilder: MenuTabBar.Builder,
-        tabs: Array<Tab>,
-        op: Op<MenuTabBar.Builder>
-    ): MenuTabBar.Builder {
-        val modifiedTabs = tabs + ModServerConfigTab(uiState)
-        GridLayoutsHeightFix.apply(modifiedTabs.mapNotNull { (it as? GridLayoutTab)?.layout as? GridLayout })
-        return op(barBuilder, modifiedTabs)
+    fun CreateWorldScreen.injectModServerConfigTab(barBuilder: MenuTabBar.Builder, op: Op<MenuTabBar>): MenuTabBar {
+        barBuilder.addTab(AchieveToDoMod.COLORED_NAME, ModServerConfigTab(uiState))
+        val bar = op(barBuilder)
+        GridLayoutsHeightFix.apply(bar.tabs.mapNotNull { (it as? GridLayoutTab)?.layout as? GridLayout })
+        return bar
     }
 
     @WrapOperation(
@@ -166,7 +162,10 @@ abstract class GridLayoutsHeightFix(@Origin val layout: GridLayout) {
     private var lastOccupiedRow: Int = 0
 
     @Extension
-    fun calculateHeight(): Int = layout.apply { arrangeElements() }.height
+    fun calculateHeight(): Int {
+        lastOccupiedRow = 0
+        return layout.apply { arrangeElements() }.height
+    }
 
     @Extension
     fun padHeightTo(target: Int) {
@@ -174,25 +173,14 @@ abstract class GridLayoutsHeightFix(@Origin val layout: GridLayout) {
         val diff = target - current
         val spacerHeight = diff - rowSpacing
         if (spacerHeight <= 0) return
-        layout.addChild(
-            /* child = */ SpacerElement.height(spacerHeight),
-            /* row = */ lastOccupiedRow + 1,
-            /* column = */ 0,
-            /* rows = */ 1,
-            /* columns = */ 1,
-        )
+        layout.addChild(SpacerElement.height(spacerHeight), lastOccupiedRow + 1, 0, 1, 1)
     }
 
     @ModifyExpressionValue(
-        method = ["arrangeElements"], at = [At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)]
+        method = ["arrangeElements"],
+        at = [At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0)]
     )
-    context(
-        @Local(name = ["maxRow"]) maxRow: Int,
-    )
-    fun updateLastOccupiedRow(original: Int): Int {
-        lastOccupiedRow = maxRow
-        return original
-    }
+    fun updateLastOccupiedRow(newMaxRow: Int) = newMaxRow.also { lastOccupiedRow = it }
 
     @KShadow(PRIVATE)
     abstract val rowSpacing: Int

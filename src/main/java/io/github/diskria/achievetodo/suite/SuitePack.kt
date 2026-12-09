@@ -2,8 +2,10 @@ package io.github.diskria.achievetodo.suite
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.config.ModServerConfig
 import io.github.diskria.achievetodo.extensions.*
+import io.github.diskria.achievetodo.VanillaLang
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.Side
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader
@@ -13,6 +15,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.packs.PackLocationInfo
 import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.PackType
@@ -35,14 +38,12 @@ object SuitePack {
         ResourceLoader.registerBuiltinPack(id, modContainer, coloredName, PackActivationType.ALWAYS_ENABLED)
     }
 
-    fun buildDescription(): Component {
-        val supportedList = listOf(
-            Component.translatable("selectWorld.gameMode.hardcore").withStyle(BacCorePack.HARDCORE.color),
-        ) + BacCompatiblePack.ALL.map {
-            Component.literal(it.main.name).withStyle(it.main.color)
+    fun buildDescription(): MutableComponent {
+        val supportedList = buildList {
+            add(VanillaLang.hardcoreGameMode.withStyle(BacCorePack.HARDCORE.color))
+            addAll(BacCompatiblePack.ALL.map { Component.literal(it.main.name).withStyle(it.main.color) })
         }
-        return Component.translatable(
-            "achievetodo.suite.description",
+        return ModLang.formatSuitePackDescription(
             ComponentUtils.formatList(supportedList, ComponentUtils.DEFAULT_NO_STYLE_SEPARATOR)
         )
     }

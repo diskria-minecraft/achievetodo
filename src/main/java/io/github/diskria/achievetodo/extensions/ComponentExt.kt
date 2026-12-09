@@ -7,3 +7,5 @@ import net.minecraft.network.chat.MutableComponent
 fun MutableComponent.withFooterStyle() = withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)
 
 fun Component.wrapInParentheses() = Component.literal("(").append(this).append(")")
+
+fun MutableComponent.immutable(): Component = this

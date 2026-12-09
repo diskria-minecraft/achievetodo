@@ -5,14 +5,15 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.calcSha256OrNull
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Button.OnPress
 import net.minecraft.client.gui.layouts.LinearLayout
@@ -147,7 +148,10 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
         height: Int,
         title: Component,
         op: Op<TransferableSelectionList>
-    ) = op(minecraft, screen, width, height, if (isSuiteInstallerScreen) MISSING_COLUMN_TITLE else title)
+    ): TransferableSelectionList {
+        val finalTitle = if (isSuiteInstallerScreen) ModLang.suiteMissingComponentsTitle else title
+        return op(minecraft, screen, width, height, finalTitle)
+    }
 
     @WrapOperation(
         method = ["init"],
@@ -164,7 +168,10 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
         height: Int,
         title: Component,
         op: Op<TransferableSelectionList>
-    ) = op(minecraft, screen, width, height, if (isSuiteInstallerScreen) INSTALLED_COLUMN_TITLE else title)
+    ): TransferableSelectionList {
+        val finalTitle = if (isSuiteInstallerScreen) ModLang.installedSuiteComponentsTitle else title
+        return op(minecraft, screen, width, height, finalTitle)
+    }
 
     @WrapOperation(
         method = ["init"],
@@ -177,7 +184,11 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
     context(
         @Local(name = ["footer"]) footer: LinearLayout,
     )
-    fun insertDoneAndMakeFolderSmaller(message: Component, onPress: OnPress, op: Op<Button.Builder>): Button.Builder {
+    fun insertDoneAndMakeFolderSmaller(
+        message: Component,
+        onPress: OnPress,
+        op: Op<Button.Builder<*>>
+    ): Button.Builder<*> {
         val folderButton = op(message, onPress)
         if (isSuiteInstallerScreen) {
             doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE) { onDone() }.width(100).build())
@@ -194,7 +205,7 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
             ordinal = 1
         )]
     )
-    fun renameDoneToBackAndMakeSmaller(message: Component, onPress: OnPress, op: Op<Button.Builder>) = when {
+    fun renameDoneToBackAndMakeSmaller(message: Component, onPress: OnPress, op: Op<Button.Builder<*>>) = when {
         isSuiteInstallerScreen -> op(CommonComponents.GUI_BACK, onPress).width(100)
         else -> op(message, onPress)
     }
@@ -270,9 +281,6 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
     }
 
     companion object {
-        private val MISSING_COLUMN_TITLE = Component.translatable("recover_world.issue.missing_file")
-        private val INSTALLED_COLUMN_TITLE = Component.translatable("mco.brokenworld.downloaded")
-
         fun create(components: List<SuiteComponent>, callback: (result: Boolean) -> Unit): PackSelectionScreen =
             PackSelectionScreen(
                 ComponentsPackRepository(components).apply { reload() },
@@ -353,13 +361,13 @@ abstract class SuiteInstallerPackEntry(@Origin val entry: TransferableSelectionL
         method = ["extractContent"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
             ordinal = 0
         )]
     )
     fun hideIcon(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
+        pipeline: GuiPipeline,
         texture: Identifier,
         x: Int, y: Int, u: Float, v: Float,
         width: Int, height: Int,

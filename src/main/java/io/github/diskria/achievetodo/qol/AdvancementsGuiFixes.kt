@@ -2,7 +2,6 @@ package io.github.diskria.achievetodo.qol
 
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
@@ -15,6 +14,7 @@ import io.github.diskria.lapis.annotations.Origin
 import io.github.diskria.lapis.annotations.Side
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType.Sprites
@@ -43,12 +43,12 @@ abstract class AdvancementsScreenFixes {
 abstract class AdvancementTabFixes {
 
     @WrapOperation(
-        method = ["scroll"], at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 0)]
+        method = ["scroll"], at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D", ordinal = 0)]
     )
     fun fixScrollXClamp(value: Double, min: Double, max: Double, op: Op<Double>) = op(value, min, -minX.toDouble())
 
     @WrapOperation(
-        method = ["scroll"], at = [At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 1)]
+        method = ["scroll"], at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D", ordinal = 1)]
     )
     fun fixScrollYClamp(value: Double, min: Double, max: Double, op: Op<Double>) = op(value, min, -minY.toDouble())
 
@@ -108,7 +108,7 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
         method = ["extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIZI)V"],
         at = [At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
         )]
     )
     context(
@@ -116,8 +116,8 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
     )
     fun fixSpriteAlignment(
         graphics: GuiGraphicsExtractor,
-        renderPipeline: RenderPipeline,
-        originalTexture: Identifier,
+        pipeline: GuiPipeline,
+        texture: Identifier,
         x: Int, y: Int,
         width: Int, height: Int,
         op: Op<Unit>
@@ -134,8 +134,8 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
                 tabEnd == windowEnd -> sprites.last
                 else -> sprites.middle
             }
-        } else originalTexture
-        op(graphics, renderPipeline, finalTexture, x, y, width, height)
+        } else texture
+        op(graphics, pipeline, finalTexture, x, y, width, height)
     }
 }
 
