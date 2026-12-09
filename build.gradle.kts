@@ -71,6 +71,7 @@ repositories {
 }
 
 // Local Dev Env
+val mixinDebug = false
 loom {
     runs {
         getByName("client") {
@@ -85,15 +86,18 @@ loom {
             systemProperties.putAll(
                 mapOf(
                     "MC_DEBUG_ENABLED" to "true",
-
-                    "mixin.debug.export" to "true",
-                    "mixin.debug.verify" to "true",
-                    // "mixin.debug.verbose" to "true",
-                    // "mixin.debug.countInjections" to "true",
-                    "mixin.dumpTargetOnFailure" to "true",
-                    "mixin.checks.interfaces" to "true",
                 )
             )
+            if (mixinDebug) {
+                systemProperties.putAll(
+                    mapOf(
+                        "mixin.debug.export" to "true",
+                        "mixin.debug.verify" to "true",
+                        "mixin.dumpTargetOnFailure" to "true",
+                        "mixin.checks.interfaces" to "true",
+                    )
+                )
+            }
 
             val isLinux = System.getProperty("os.name").lowercase().contains("linux")
             val isWayland = System.getenv("XDG_SESSION_TYPE").equals("wayland", ignoreCase = true) ||
@@ -132,8 +136,10 @@ loom {
 }
 
 dependencies {
-    // Decompiler for exporting mixins as .java files
-    runtimeOnly("net.fabricmc:fabric-fernflower:2.0.0")
+    if (mixinDebug) {
+        // Decompiler for exporting mixins as .java files
+        runtimeOnly("net.fabricmc:fabric-fernflower:2.0.0")
+    }
 
     // Performance & Quality
     runtimeOnly("maven.modrinth:better-render-distance:d4j5QWHV")                    // https://modrinth.com/mod/better-render-distance/versions?g=26.4&l=fabric
