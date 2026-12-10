@@ -75,10 +75,10 @@ abstract class FlashingAdvancementsScreen(@Origin val screen: AdvancementsScreen
         if (centeredToFlashing) return
         val targetWidget = flashingWidget ?: return
         val selectedTab = selectedTab ?: return
-        val centerX = (Widget.FRAME_SPRITE_SIZE - treeWidth) / 2
-        val centerY = (Widget.FRAME_SPRITE_SIZE - treeHeight) / 2
+        val centerX = (Widget.FRAME_SIZE - treeWidth) / 2
+        val centerY = (Widget.FRAME_SIZE - treeHeight) / 2
         selectedTab.scrollTo(
-            x = targetWidget.x.toDouble() + Widget.FRAME_X_OFFSET + centerX,
+            x = targetWidget.x.toDouble() + Widget.TitleBox.CAP_WIDTH + centerX,
             y = targetWidget.y.toDouble() + centerY
         )
         centeredToFlashing = true

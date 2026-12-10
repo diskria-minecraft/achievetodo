@@ -5,6 +5,7 @@ import net.minecraft.advancements.AdvancementType
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
+import net.minecraft.client.gui.screens.advancements.AdvancementTabType.*
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.renderer.texture.SpriteContents
@@ -51,7 +52,7 @@ object AdvancementsScreenTexture {
         const val BOTTOM_MARGIN = 9
         const val TOP_MARGIN = 18
         const val SHADOW_VIGNETTE_SIZE = 6
-        const val PADDING = 2
+        const val PADDING = 3
     }
 
     object Tab {
@@ -61,9 +62,13 @@ object AdvancementsScreenTexture {
     }
 
     object Widget {
-        const val FRAME_SPRITE_SIZE = 26
-        const val FRAME_ITEM_MAX_SIZE = 28
-        const val FRAME_X_OFFSET = 3
+        const val FRAME_SIZE = 26
+
+        object TitleBox {
+            const val CAP_WIDTH = 3
+            const val TEXT_GAP = 3
+            const val VERTICAL_PADDING = 3
+        }
     }
 
     enum class ReusablePixel(
@@ -79,8 +84,8 @@ object AdvancementsScreenTexture {
             u = 3,
             v = 5,
             texture = Identifier.withDefaultNamespace("textures/gui/sprites/advancements/box_obtained.png"),
-            textureWidth = Widget.FRAME_SPRITE_SIZE,
-            textureHeight = Widget.FRAME_SPRITE_SIZE,
+            textureWidth = Widget.FRAME_SIZE,
+            textureHeight = Widget.FRAME_SIZE,
         ),
     }
 }
@@ -96,6 +101,19 @@ val AdvancementWidget.frameSpritePadV
     get() = when (display.type) {
         AdvancementType.TASK -> 1
         else -> 0
+    }
+
+val AdvancementTabType.iconOffsetX
+    get() = when (this) {
+        ABOVE, BELOW, RIGHT -> 6
+        LEFT -> 10
+    }
+
+val AdvancementTabType.iconOffsetY
+    get() = when (this) {
+        ABOVE -> 9
+        BELOW -> 6
+        LEFT, RIGHT -> 5
     }
 
 fun AdvancementsScreenTexture.ReusablePixel.draw(graphics: GuiGraphicsExtractor, x: Int, y: Int) {

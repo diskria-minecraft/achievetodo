@@ -1,13 +1,18 @@
 package io.github.diskria.achievetodo.qol
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.extensions.*
-import io.github.diskria.achievetodo.utils.itemTempAlpha
+import io.github.diskria.achievetodo.qol.AdvancementsFogTaskHint.Companion.ID_NAMESPACE
+import io.github.diskria.achievetodo.qol.AdvancementsFogTaskHint.Companion.ROOT_HINT_PATH_PREFIX
+import io.github.diskria.achievetodo.qol.AdvancementsFogTaskHint.Companion.TASK_HINT_PATH_PREFIX
 import io.github.diskria.achievetodo.utils.parent
-import io.github.diskria.achievetodo.utils.tab
+import io.github.diskria.achievetodo.utils.screen
+import io.github.diskria.achievetodo.utils.withItemTempAlpha
 import io.github.diskria.lapis.annotations.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
@@ -19,11 +24,14 @@ import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.advancements.AdvancementNode
 import net.minecraft.advancements.AdvancementType
 import net.minecraft.client.Minecraft
+import net.minecraft.client.data.models.model.TextureMapping
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
+import net.minecraft.client.gui.screens.advancements.AdvancementTabType.*
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
@@ -36,9 +44,15 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl
 import net.minecraft.util.CommonColors
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemStackTemplate
+import net.minecraft.world.level.block.Blocks
+import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
+
+private const val FOG_HINT_ALPHA = 0.5f
+private const val HALF_ITEM_SIZE = GuiRenderer.DEFAULT_ITEM_SIZE / 2
+private val NO_SPOILERS = Component.literal("???")
 
 object AdvancementsFogManager {
 
@@ -49,24 +63,54 @@ object AdvancementsFogManager {
     @Environment(EnvType.CLIENT)
     object Client {
 
-        private val hints = mutableMapOf<Identifier, List<AdvancementsFogHint>>()
+        val rootHints = mutableMapOf<Identifier, AdvancementNode>()
+        private val taskHints = mutableMapOf<Identifier, List<AdvancementsFogTaskHint>>()
 
         fun init() {
-            ClientboundUpdateAdvancementsFogPayload.Client.listen { shouldReset, added, removed ->
-                if (shouldReset) hints.clear()
-                added.forEach { (id, newHints) -> hints[id] = newHints }
-                removed.forEach { hints.remove(it) }
+            ClientboundUpdateAdvancementsFogPayload.Client.listen { reset, addedRootHints, addedTaskHints, removed ->
+                if (reset) {
+                    rootHints.clear()
+                    taskHints.clear()
+                }
+                removed.forEach {
+                    rootHints.remove(it)
+                    taskHints.remove(it)
+                }
+                addedRootHints.forEach { (id, icon) ->
+                    val holder = buildTechnicalAdvancement(AdvancementsFogTaskHint.rootIdFor(id)) {
+                        rootDisplay(
+                            icon,
+                            Component.empty(),
+                            Component.empty(),
+                            TextureMapping.getBlockTexture(Blocks.STONE).sprite,
+                            AdvancementType.TASK,
+                            false,
+                            false,
+                            false,
+                        )
+                    }
+                    rootHints[id] = AdvancementNode(holder, null)
+                    taskHints.remove(id)
+                }
+                addedTaskHints.forEach { (id, newHints) ->
+                    rootHints.remove(id)
+                    taskHints[id] = newHints
+                }
             }
-            ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> hints.clear() }
+            ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+                rootHints.clear()
+                taskHints.clear()
+            }
         }
 
-        fun getHintsFor(advancementId: Identifier) = hints[advancementId]
+        fun getTaskHintsFor(advancementId: Identifier) = taskHints[advancementId]
     }
 }
 
 class ClientboundUpdateAdvancementsFogPayload private constructor(
-    private val shouldReset: Boolean,
-    private val added: Map<Identifier, List<AdvancementsFogHint>>,
+    private val reset: Boolean,
+    private val addedRootHints: Map<Identifier, ItemStackTemplate>,
+    private val addedTaskHints: Map<Identifier, List<AdvancementsFogTaskHint>>,
     private val removed: Set<Identifier>,
 ) : CustomPacketPayload {
 
@@ -74,9 +118,17 @@ class ClientboundUpdateAdvancementsFogPayload private constructor(
 
     object Server {
         context(player: ServerPlayer)
-        fun send(shouldReset: Boolean, added: Map<Identifier, List<AdvancementsFogHint>>, removed: Set<Identifier>) {
+        fun send(
+            reset: Boolean,
+            addedRootHints: Map<Identifier, ItemStackTemplate>,
+            addedTaskHints: Map<Identifier, List<AdvancementsFogTaskHint>>,
+            removed: Set<Identifier>,
+        ) {
             if (!ServerPlayNetworking.canSend(player, TYPE)) return
-            ServerPlayNetworking.send(player, ClientboundUpdateAdvancementsFogPayload(shouldReset, added, removed))
+            ServerPlayNetworking.send(
+                player,
+                ClientboundUpdateAdvancementsFogPayload(reset, addedRootHints, addedTaskHints, removed)
+            )
         }
     }
 
@@ -84,13 +136,14 @@ class ClientboundUpdateAdvancementsFogPayload private constructor(
     object Client {
         fun listen(
             action: ClientPlayNetworking.Context.(
-                shouldReset: Boolean,
-                added: Map<Identifier, List<AdvancementsFogHint>>,
+                reset: Boolean,
+                addedRootHints: Map<Identifier, ItemStackTemplate>,
+                addedTaskHints: Map<Identifier, List<AdvancementsFogTaskHint>>,
                 removed: Set<Identifier>,
             ) -> Unit
         ) {
             ClientPlayNetworking.registerGlobalReceiver(TYPE) { payload, context ->
-                context.action(payload.shouldReset, payload.added, payload.removed)
+                context.action(payload.reset, payload.addedRootHints, payload.addedTaskHints, payload.removed)
             }
         }
     }
@@ -100,9 +153,14 @@ class ClientboundUpdateAdvancementsFogPayload private constructor(
 
         private val TYPE = payloadTypeOf<Payload>()
         private val CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, Payload::shouldReset,
-            mapCodecOf(Identifier.STREAM_CODEC to listCodecOf(AdvancementsFogHint.STREAM_CODEC)), Payload::added,
-            setCodecOf(Identifier.STREAM_CODEC), Payload::removed,
+            ByteBufCodecs.BOOL,
+            Payload::reset,
+            mapCodecOf(Identifier.STREAM_CODEC to ItemStackTemplate.STREAM_CODEC),
+            Payload::addedRootHints,
+            mapCodecOf(Identifier.STREAM_CODEC to listCodecOf(AdvancementsFogTaskHint.STREAM_CODEC)),
+            Payload::addedTaskHints,
+            setCodecOf(Identifier.STREAM_CODEC),
+            Payload::removed,
             ::Payload
         )
 
@@ -110,24 +168,39 @@ class ClientboundUpdateAdvancementsFogPayload private constructor(
     }
 }
 
-data class AdvancementsFogHint(val icon: ItemStackTemplate, val x: Float, val y: Float) {
+data class AdvancementsFogTaskHint(val icon: ItemStackTemplate, val x: Float, val y: Float) {
     companion object {
-        const val ID_NAMESPACE = "advancements_fog_hint"
+        const val ID_NAMESPACE = "advancements_explorer-fog"
+        const val TASK_HINT_PATH_PREFIX = "task-hint/"
+        const val ROOT_HINT_PATH_PREFIX = "root-hint/"
 
         val STREAM_CODEC = StreamCodec.composite(
-            ItemStackTemplate.STREAM_CODEC, AdvancementsFogHint::icon,
-            ByteBufCodecs.FLOAT, AdvancementsFogHint::x,
-            ByteBufCodecs.FLOAT, AdvancementsFogHint::y,
-            ::AdvancementsFogHint
+            ItemStackTemplate.STREAM_CODEC, AdvancementsFogTaskHint::icon,
+            ByteBufCodecs.FLOAT, AdvancementsFogTaskHint::x,
+            ByteBufCodecs.FLOAT, AdvancementsFogTaskHint::y,
+            ::AdvancementsFogTaskHint
         )
 
-        fun idFor(parentId: Identifier, hintIndex: Int): Identifier =
-            Identifier.fromNamespaceAndPath(ID_NAMESPACE, "${parentId.namespace}/${parentId.path}/$hintIndex")
+        fun taskIdFor(parentRealId: Identifier, index: Int) = Identifier.fromNamespaceAndPath(
+            ID_NAMESPACE, "$TASK_HINT_PATH_PREFIX${parentRealId.namespace}/${parentRealId.path}/$index"
+        )
+
+        fun rootIdFor(realTabId: Identifier) = Identifier.fromNamespaceAndPath(
+            ID_NAMESPACE, "$ROOT_HINT_PATH_PREFIX${realTabId.namespace}/${realTabId.path}"
+        )
+
+        fun unwrapRealTabId(holder: AdvancementHolder): Identifier? =
+            if (holder.isFogRootHint) {
+                Identifier.tryBySeparator(holder.id.path.removePrefix(ROOT_HINT_PATH_PREFIX), '/')
+            } else null
     }
 }
 
+val AdvancementHolder.isFogTaskHint get() = id.namespace == ID_NAMESPACE && id.path.startsWith(TASK_HINT_PATH_PREFIX)
+val AdvancementHolder.isFogRootHint get() = id.namespace == ID_NAMESPACE && id.path.startsWith(ROOT_HINT_PATH_PREFIX)
+
 @KMixin<PlayerAdvancements>(Side.Common)
-abstract class AdvancementsFogTracker {
+abstract class FogAdvancementsTracker {
 
     @WrapOperation(
         method = ["flushDirty"],
@@ -158,29 +231,51 @@ abstract class AdvancementsFogTracker {
                 }
             }
         }
-        val added = mutableMapOf<Identifier, List<AdvancementsFogHint>>()
         val removed = removedNodeIds.filterTo(mutableSetOf()) { id ->
             val node = tree[id] ?: return@filterTo true
             node.isDisplayable && node.children().any { it.isDisplayable }
         }
+        val addedTaskHints = mutableMapOf<Identifier, List<AdvancementsFogTaskHint>>()
         nodesToCheck.forEach { node ->
-            val nodeId = node.holder().id
+            val id = node.holder().id
             val hints = node.children().mapNotNull { child ->
                 if (child.isRevealed) return@mapNotNull null
                 val childDisplay = child.visibleDisplay ?: return@mapNotNull null
                 if (childDisplay.hidden) return@mapNotNull null
-                AdvancementsFogHint(childDisplay.icon, child.x(), child.y())
+                AdvancementsFogTaskHint(childDisplay.icon, child.x(), child.y())
             }
             if (hints.isNotEmpty()) {
-                added[nodeId] = hints
-                removed.remove(nodeId)
-            } else if (node !in addedNodes) {
-                removed.add(nodeId)
+                addedTaskHints[id] = hints
+                removed.remove(id)
+            } else if (node !in addedNodes || node.isRoot) {
+                removed.add(id)
             }
         }
-        if (isFirstPacket || added.isNotEmpty() || removed.isNotEmpty()) {
+        val addedRootHints = mutableMapOf<Identifier, ItemStackTemplate>()
+        if (isFirstPacket) {
+            tree.roots().forEach { root ->
+                if (root.isRevealed) return@forEach
+                val display = root.visibleDisplay ?: return@forEach
+                if (display.hidden) return@forEach
+                addedRootHints[root.holder().id] = display.icon
+            }
+        } else {
+            removedNodeIds.forEach { id ->
+                val node = tree[id] ?: return@forEach
+                if (node.isTask) return@forEach
+                val display = node.visibleDisplay ?: return@forEach
+                if (display.hidden) return@forEach
+                addedRootHints[id] = display.icon
+            }
+        }
+        if (isFirstPacket || addedTaskHints.isNotEmpty() || addedRootHints.isNotEmpty() || removed.isNotEmpty()) {
             context(connection.player) {
-                ClientboundUpdateAdvancementsFogPayload.Server.send(isFirstPacket, added, removed)
+                ClientboundUpdateAdvancementsFogPayload.Server.send(
+                    reset = isFirstPacket,
+                    addedRootHints = addedRootHints,
+                    addedTaskHints = addedTaskHints,
+                    removed = removed,
+                )
             }
         }
         op(connection, packet)
@@ -193,11 +288,90 @@ abstract class AdvancementsFogTracker {
     @KShadow(PRIVATE, FINAL)
     abstract val revealed: Set<AdvancementHolder>
 
-    private val AdvancementNode.isRevealed: Boolean get() = holder() in revealed
+    private val AdvancementNode.isRevealed get() = holder() in revealed
+}
+
+@KMixin<AdvancementsScreen>(Side.Client)
+abstract class FogAdvancementsScreen {
+
+    private val fogTabs = mutableMapOf<AdvancementHolder, AdvancementTab>()
+
+    @ModifyExpressionValue(
+        method = ["onAdvancementsUpdated"],
+        at = [At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/advancements/AdvancementTree;roots()Ljava/lang/Iterable;"
+        )]
+    )
+    fun appendFogRootHints(roots: Iterable<AdvancementNode>): Iterable<AdvancementNode> =
+        roots + AdvancementsFogManager.Client.rootHints.values
+
+    @WrapOperation(
+        method = ["init", "onAdvancementsUpdated", "onAdvancementsCleared"],
+        at = [At(value = "INVOKE", target = "Ljava/util/Map;clear()V")]
+    )
+    fun clearFogTabs(map: Map<*, *>, op: Operation<Unit>) {
+        op(map)
+        if (map !== tabs) return
+        fogTabs.clear()
+    }
+
+    @ModifyExpressionValue(
+        method = ["onAdvancementsUpdated"],
+        at = [
+            At(
+                value = "FIELD",
+                target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementsScreen;tabs:Ljava/util/Map;",
+                opcode = Opcodes.GETFIELD,
+                ordinal = 2,
+            ),
+            At(
+                value = "FIELD",
+                target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementsScreen;tabs:Ljava/util/Map;",
+                opcode = Opcodes.GETFIELD,
+                ordinal = 4,
+            ),
+        ]
+    )
+    context(
+        @Local(name = ["root"]) root: AdvancementNode,
+    )
+    fun useFogTabs(tabs: Map<AdvancementHolder, AdvancementTab>) = if (root.holder().isFogRootHint) fogTabs else tabs
+
+    @WrapOperation(
+        method = ["extractWindow", "extractTooltips", "onAdvancementsUpdated"],
+        at = [At(value = "INVOKE", target = "Ljava/util/Map;size()I")]
+    )
+    fun appendFogTabsCount(map: Map<*, *>, op: Operation<Int>): Int {
+        var size = op(map)
+        if (map === tabs) {
+            size += fogTabs.size
+        }
+        return size
+    }
+
+    @WrapMethod(method = ["extractWindow"])
+    fun extractFogTabs(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
+        op(graphics)
+        if (tabs.size + fogTabs.size <= 1) return
+        fogTabs.values.forEach { it.extractIcon(graphics, leftPos, topPos) }
+    }
+
+    @KShadow(PRIVATE, FINAL)
+    abstract val tabs: Map<AdvancementHolder, AdvancementTab>
+
+    @KShadow(PRIVATE)
+    abstract val leftPos: Int
+
+    @KShadow(PRIVATE)
+    abstract val topPos: Int
 }
 
 @KMixin<AdvancementTab>(Side.Client)
-abstract class AdvancementTabFog(@Origin val tab: AdvancementTab) {
+abstract class FogAdvancementTab(@Origin val tab: AdvancementTab) {
+
+    @Extension
+    val isFogRootHint: Boolean get() = tab.rootAdvancement.isFogRootHint
 
     @Extension
     fun removeWidget(holder: AdvancementHolder) {
@@ -207,43 +381,73 @@ abstract class AdvancementTabFog(@Origin val tab: AdvancementTab) {
     @WrapMethod(method = ["addWidget"])
     fun onAddWidget(widget: AdvancementWidget, op: Op<Unit>) {
         op(widget)
-        if (tab.isGridSearchResults || widget.advancement.isFogHint) return
-        widget.parent?.rebuildFogHints(tab)
-        widget.attachFogHintsToParent(tab)
+        if (tab.isGridSearchResults || isFogRootHint || widget.isFogTaskHint) return
+        widget.parent?.rebuildFogTaskHints(tab)
+        widget.attachFogTaskHints(tab)
     }
+
+    @WrapMethod(method = ["extractIcon"])
+    fun extractFogRootHintIcon(graphics: GuiGraphicsExtractor, xo: Int, yo: Int, op: Op<Unit>) {
+        if (!isFogRootHint) return op(graphics, xo, yo)
+        val iconX = xo + tab.type.getX(tab.index) + tab.type.iconOffsetX
+        val iconY = yo + tab.type.getY(tab.index) + tab.type.iconOffsetY
+        val centerX = iconX + HALF_ITEM_SIZE
+        val centerY = iconY + HALF_ITEM_SIZE
+        val screen = tab.screen
+        screen.extractBehindWindow(graphics) {
+            when (tab.type) {
+                LEFT -> graphics.drawHorizontalZebra(centerX, screen.windowLeft, centerY, xo, yo)
+                ABOVE -> graphics.drawVerticalZebra(centerX, centerY, screen.windowTop, xo, yo)
+                RIGHT -> graphics.drawHorizontalZebra(screen.windowRight - 1, centerX, centerY, xo, yo)
+                BELOW -> graphics.drawVerticalZebra(centerX, screen.windowBottom - 1, centerY, xo, yo)
+            }
+        }
+        graphics.withItemTempAlpha(FOG_HINT_ALPHA) {
+            op(graphics, xo, yo)
+        }
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
+        if (mouseX in iconX..<(iconX + itemSize) && mouseY in iconY..<(iconY + itemSize)) {
+            graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
+        }
+    }
+
+    @KShadow(PRIVATE, FINAL)
+    abstract val minecraft: Minecraft
 
     @KShadow(PRIVATE, FINAL)
     abstract val widgets: MutableMap<AdvancementHolder, AdvancementWidget>
 }
 
 @KMixin<AdvancementWidget>(Side.Client)
-abstract class AdvancementWidgetFogHintChildren(@Origin val widget: AdvancementWidget) {
+abstract class FogAdvancementWidgetHintParent(@Origin val widget: AdvancementWidget) {
 
     private val id: Identifier get() = widget.advancement.id
 
     @Extension
-    val fogHints: List<AdvancementWidget> get() = children.filter { it.advancement.isFogHint }
+    val fogTaskHints: List<AdvancementWidget> get() = children.filter { it.advancement.isFogTaskHint }
 
     @Extension
-    fun attachFogHintsToParent(tab: AdvancementTab) {
-        AdvancementsFogManager.Client.getHintsFor(advancementNode.holder().id).orEmpty().forEachIndexed { index, hint ->
-            val childHolder = buildTechnicalAdvancement(AdvancementsFogHint.idFor(id, index)) {
+    fun attachFogTaskHints(tab: AdvancementTab) {
+        AdvancementsFogManager.Client.getTaskHintsFor(advancementNode.holder().id)?.forEachIndexed { index, hint ->
+            val childHolder = buildTechnicalAdvancement(AdvancementsFogTaskHint.taskIdFor(id, index)) {
                 parent(widget.advancement)
                 display(hint.icon, Component.empty(), Component.empty(), AdvancementType.TASK, false, false, false)
             }
             tab.addAdvancement(advancementNode.child(childHolder) { setLocation(hint.x, hint.y) })
         }
-        children.sortByDescending { it.advancement.isFogHint }
+        children.sortByDescending { it.advancement.isFogTaskHint }
     }
 
     @Extension
-    fun rebuildFogHints(tab: AdvancementTab) {
-        val expectedSize = AdvancementsFogManager.Client.getHintsFor(advancementNode.holder().id)?.size ?: 0
-        val fogHints = fogHints
-        if (fogHints.size == expectedSize) return
-        fogHints.forEach { tab.removeWidget(it.advancement) }
-        children.removeAll(fogHints)
-        attachFogHintsToParent(tab)
+    fun rebuildFogTaskHints(tab: AdvancementTab) {
+        val expectedSize = AdvancementsFogManager.Client.getTaskHintsFor(advancementNode.holder().id)?.size ?: 0
+        val hints = fogTaskHints
+        if (hints.size == expectedSize) return
+        hints.forEach { tab.removeWidget(it.advancement) }
+        children.removeAll(hints)
+        attachFogTaskHints(tab)
     }
 
     @KShadow(PRIVATE, FINAL)
@@ -254,24 +458,24 @@ abstract class AdvancementWidgetFogHintChildren(@Origin val widget: AdvancementW
 }
 
 @KMixin<AdvancementWidget>(Side.Client)
-abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementWidget) {
+abstract class FogAdvancementWidgetHintRenderer(@Origin val widget: AdvancementWidget) {
 
     @Extension
-    val isFogHint: Boolean get() = widget.advancement.isFogHint
+    val isFogTaskHint: Boolean get() = widget.advancement.isFogTaskHint
 
     @WrapOperation(
         method = ["extractConnectivity"],
         at = [At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;horizontalLine(IIII)V")]
     )
     context(
-        @Local(argsOnly = true, name = ["xo"]) offsetX: Int,
-        @Local(argsOnly = true, name = ["yo"]) offsetY: Int,
+        @Local(argsOnly = true, name = ["xo"]) scrollX: Int,
+        @Local(argsOnly = true, name = ["yo"]) scrollY: Int,
         @Local(argsOnly = true, name = ["background"]) isBorderPass: Boolean,
     )
     fun drawHorizontalZebra(graphics: GuiGraphicsExtractor, x0: Int, x1: Int, y: Int, color: Int, op: Op<Unit>) {
-        if (!isFogHint) return op(graphics, x0, x1, y, color)
+        if (!isFogTaskHint) return op(graphics, x0, x1, y, color)
         if (isBorderPass) return
-        (minOf(x0, x1)..maxOf(x0, x1)).forEach { x -> graphics.drawChessboardCell(x, y, offsetX, offsetY) }
+        graphics.drawHorizontalZebra(x0, x1, y, scrollX, scrollY)
     }
 
     @WrapOperation(
@@ -279,14 +483,14 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
         at = [At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;verticalLine(IIII)V")]
     )
     context(
-        @Local(argsOnly = true, name = ["xo"]) offsetX: Int,
-        @Local(argsOnly = true, name = ["yo"]) offsetY: Int,
+        @Local(argsOnly = true, name = ["xo"]) scrollX: Int,
+        @Local(argsOnly = true, name = ["yo"]) scrollY: Int,
         @Local(argsOnly = true, name = ["background"]) isBorderPass: Boolean,
     )
     fun drawVerticalZebra(graphics: GuiGraphicsExtractor, x: Int, y0: Int, y1: Int, color: Int, op: Op<Unit>) {
-        if (!isFogHint) return op(graphics, x, y0, y1, color)
+        if (!isFogTaskHint) return op(graphics, x, y0, y1, color)
         if (isBorderPass) return
-        (minOf(y0, y1)..maxOf(y0, y1)).forEach { y -> graphics.drawChessboardCell(x, y, offsetX, offsetY) }
+        graphics.drawVerticalZebra(x, y0, y1, scrollX, scrollY)
     }
 
     @WrapWithCondition(
@@ -296,13 +500,13 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"
         )]
     )
-    fun hideFogHintFrame(
+    fun hideFogTaskHintFrame(
         graphics: GuiGraphicsExtractor,
         pipeline: GuiPipeline,
         texture: Identifier,
         x: Int, y: Int,
         width: Int, height: Int,
-    ) = !isFogHint
+    ) = !isFogTaskHint
 
     @WrapOperation(
         method = ["extractRenderState"],
@@ -311,43 +515,42 @@ abstract class AdvancementWidgetFogHintRenderer(@Origin val widget: AdvancementW
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fakeItem(Lnet/minecraft/world/item/ItemStack;II)V"
         )]
     )
-    fun fadeFogHintItem(graphics: GuiGraphicsExtractor, itemStack: ItemStack, itemX: Int, itemY: Int, op: Op<Unit>) {
-        if (!isFogHint) return op(graphics, itemStack, itemX, itemY)
-        graphics.itemTempAlpha = 0.5f
-        try {
-            op(graphics, itemStack, itemX, itemY)
-        } finally {
-            graphics.itemTempAlpha = null
+    fun fadeFogTaskHintItem(graphics: GuiGraphicsExtractor, stack: ItemStack, itemX: Int, itemY: Int, op: Op<Unit>) {
+        if (!isFogTaskHint) return op(graphics, stack, itemX, itemY)
+        graphics.withItemTempAlpha(FOG_HINT_ALPHA) {
+            op(graphics, stack, itemX, itemY)
         }
-        val screen = widget.tab?.screen ?: return
+        val screen = widget.screen ?: return
         if (screen.activeSearchMode == AdvancementsSearchMode.TREE || screen.flashingWidget != null) return
-        val mouseX = minecraft.scaledMouseX
-        val mouseY = minecraft.scaledMouseY
-        val treeLeft = screen.treeLeft
-        val treeTop = screen.treeTop
-        if (mouseX in treeLeft..<screen.treeRight && mouseY in treeTop..<screen.treeBottom) {
-            val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
-            if (mouseX - treeLeft in itemX..<(itemX + itemSize) && mouseY - treeTop in itemY..<(itemY + itemSize)) {
-                graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
-            }
-        }
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        val isInsideTree = mouseX in screen.treeLeft..<screen.treeRight && mouseY in screen.treeTop..<screen.treeBottom
+        if (!isInsideTree) return
+        val treeX = mouseX - screen.treeLeft
+        val treeY = mouseY - screen.treeTop
+        val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
+        val isOverItem = treeX in itemX..<(itemX + itemSize) && treeY in itemY..<(itemY + itemSize)
+        if (!isOverItem) return
+        graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
     }
 
     @WrapMethod(method = ["isMouseOver"])
     fun disableFogHintHover(offsetX: Int, offsetY: Int, mouseX: Int, mouseY: Int, op: Op<Boolean>) =
-        !isFogHint && op(offsetX, offsetY, mouseX, mouseY)
+        !isFogTaskHint && op(offsetX, offsetY, mouseX, mouseY)
 
     @KShadow(PRIVATE, FINAL)
     abstract val minecraft: Minecraft
-
-    companion object {
-        private val NO_SPOILERS = Component.literal("???")
-    }
 }
 
-val AdvancementHolder.isFogHint get() = id.namespace == AdvancementsFogHint.ID_NAMESPACE
+private fun GuiGraphicsExtractor.drawHorizontalZebra(x0: Int, x1: Int, y: Int, offsetX: Int, offsetY: Int) {
+    (minOf(x0, x1)..maxOf(x0, x1)).forEach { x -> drawChessboardCell(x, y, offsetX, offsetY) }
+}
 
-fun GuiGraphicsExtractor.drawChessboardCell(px: Int, py: Int, offsetX: Int, offsetY: Int) {
+private fun GuiGraphicsExtractor.drawVerticalZebra(x: Int, y0: Int, y1: Int, offsetX: Int, offsetY: Int) {
+    (minOf(y0, y1)..maxOf(y0, y1)).forEach { y -> drawChessboardCell(x, y, offsetX, offsetY) }
+}
+
+private fun GuiGraphicsExtractor.drawChessboardCell(px: Int, py: Int, offsetX: Int, offsetY: Int) {
     val isWhiteCell = ((px - offsetX) + (py - offsetY)).isEven()
     fill(px, py, px + 1, py + 1, if (isWhiteCell) CommonColors.WHITE else CommonColors.BLACK)
 }

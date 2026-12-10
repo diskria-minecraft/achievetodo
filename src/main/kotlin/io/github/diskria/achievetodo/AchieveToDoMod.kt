@@ -8,6 +8,7 @@ import io.github.diskria.achievetodo.payloads.clientbound.*
 import io.github.diskria.achievetodo.payloads.serverbound.DemystifyAbilityPayload
 import io.github.diskria.achievetodo.server.AchieveToDoServer
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
@@ -41,6 +42,8 @@ class AchieveToDoMod : ModInitializer {
     }
 
     companion object {
+        val DEBUG = FabricLoader.getInstance().isDevelopmentEnvironment
+
         const val NAME: String = "AchieveToDo"
         const val ID: String = "achievetodo"
 

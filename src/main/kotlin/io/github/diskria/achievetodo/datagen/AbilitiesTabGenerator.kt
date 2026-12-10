@@ -58,12 +58,12 @@ class AbilitiesTabGenerator(
     context(output: CachedOutput, jsonSerializer: RegistryOps<JsonElement>)
     private fun generateAdvancements(): List<CompletableFuture<*>> {
         val futures = mutableListOf<CompletableFuture<*>>()
-        val rootHolder = buildTechnicalAdvancement(ROOT_ID) {
+        val rootHolder = buildTechnicalAdvancement(TAB_ID) {
             rootDisplay(
                 /* icon = */ Items.BARRIER,
                 /* title = */ Component.literal(AchieveToDoMod.NAME),
                 /* description = */ ModLang.abilitiesTabRootDescription,
-                /* background = */ TextureMapping.getBlockTexture(BACKGROUND).sprite,
+                /* background = */ TextureMapping.getBlockTexture(Blocks.PACKED_ICE_BRICKS).sprite,
                 /* frame = */ AdvancementType.TASK,
                 /* showToast = */ false,
                 /* announceChat = */ false,
@@ -140,9 +140,7 @@ class AbilitiesTabGenerator(
         const val DEMYSTIFIED_CRITERION: String = "demystified"
         const val UNLOCKED_CRITERION: String = "unlocked"
 
-        private val BACKGROUND = Blocks.PACKED_ICE_BRICKS
-        private val ROOT_ID = Identifier.fromNamespaceAndPath(ID_NAMESPACE, "root")
-
+        val TAB_ID = Identifier.fromNamespaceAndPath(ID_NAMESPACE, "root")
         fun idFor(ability: AbilityType) = Identifier.fromNamespaceAndPath(ID_NAMESPACE, ability.id)
     }
 }

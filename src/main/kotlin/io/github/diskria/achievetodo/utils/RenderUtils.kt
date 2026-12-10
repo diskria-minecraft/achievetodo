@@ -162,17 +162,6 @@ abstract class StratumNavigationGuiRenderState {
     abstract var lastElementBounds: ScreenRectangle?
 }
 
-inline fun <R> GuiGraphicsExtractor.withPreviousStratum(block: () -> R): R {
-    val steppedBack = guiRenderState.previousStratum()
-    return try {
-        block()
-    } finally {
-        if (steppedBack) {
-            guiRenderState.nextStratum()
-        }
-    }
-}
-
 @KMixin<Nothing>(Side.Client)
 @Mixin(targets = [$$"net.minecraft.client.gui.GuiGraphicsExtractor$RenderingTextCollector"])
 abstract class TextShadowSupportCollector {
@@ -209,6 +198,46 @@ abstract class TextShadowSupportCollector {
     abstract val graphics: GuiGraphicsExtractor
 }
 
+inline fun GuiGraphicsExtractor.withItemTempAlpha(alpha: Float, block: () -> Unit) {
+    val previous = itemTempAlpha
+    itemTempAlpha = alpha
+    try {
+        block()
+    } finally {
+        itemTempAlpha = previous
+    }
+}
+
+inline fun GuiGraphicsExtractor.withItemTempTint(tint: Int, block: () -> Unit) {
+    val previous = itemTempTint
+    itemTempTint = tint
+    try {
+        block()
+    } finally {
+        itemTempTint = previous
+    }
+}
+
+inline fun GuiGraphicsExtractor.withSpriteTempAlpha(alpha: Float, block: () -> Unit) {
+    val previous = spriteTempAlpha
+    spriteTempAlpha = alpha
+    try {
+        block()
+    } finally {
+        spriteTempAlpha = previous
+    }
+}
+
+inline fun GuiGraphicsExtractor.withSpriteTempTint(tint: Int, block: () -> Unit) {
+    val previous = spriteTempTint
+    spriteTempTint = tint
+    try {
+        block()
+    } finally {
+        spriteTempTint = previous
+    }
+}
+
 inline fun GuiGraphicsExtractor.withTextDropShadow(dropShadow: Boolean, block: () -> Unit) {
     val previous = textTempDropShadow
     textTempDropShadow = dropShadow
@@ -216,5 +245,16 @@ inline fun GuiGraphicsExtractor.withTextDropShadow(dropShadow: Boolean, block: (
         block()
     } finally {
         textTempDropShadow = previous
+    }
+}
+
+inline fun <R> GuiGraphicsExtractor.withPreviousStratum(block: () -> R): R {
+    val steppedBack = guiRenderState.previousStratum()
+    return try {
+        block()
+    } finally {
+        if (steppedBack) {
+            guiRenderState.nextStratum()
+        }
     }
 }

@@ -3,8 +3,6 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.extensions.scaledMouseX
-import io.github.diskria.achievetodo.extensions.scaledMouseY
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.KShadow
 import io.github.diskria.lapis.annotations.Side
@@ -41,14 +39,12 @@ abstract class ScoreboardSidebarHoverSupport {
     ) {
         op(graphics, font, text, x, y, color, dropShadow)
         if (minecraft.gui.screen() !is ChatScreen) return
-        val mouseX = minecraft.scaledMouseX
-        val mouseY = minecraft.scaledMouseY
-        val textWidth = font.width(text)
-        val textHeight = font.lineHeight
-        if (mouseX in x..<(x + textWidth) && mouseY in y..<(y + textHeight)) {
-            val hoverComponent = (text.style.hoverEvent as? HoverEvent.ShowText)?.value ?: return
-            graphics.setTooltipForNextFrame(font, hoverComponent, mouseX, mouseY)
-        }
+        val hoverText = (text.style.hoverEvent as? HoverEvent.ShowText)?.value ?: return
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        val isHovered = mouseX in x..<(x + font.width(text)) && mouseY in y..<(y + font.lineHeight)
+        if (!isHovered) return
+        graphics.setTooltipForNextFrame(font, hoverText, mouseX, mouseY)
     }
 
     @KShadow(PRIVATE, FINAL)

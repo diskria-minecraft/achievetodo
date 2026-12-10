@@ -1,26 +1,33 @@
 package io.github.diskria.achievetodo.qol
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
+import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.blaze3d.platform.cursor.CursorType
+import com.mojang.blaze3d.platform.cursor.CursorTypes
+import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.utils.minecraft
-import io.github.diskria.achievetodo.utils.tab
-import io.github.diskria.lapis.annotations.KMixin
-import io.github.diskria.lapis.annotations.KShadow
-import io.github.diskria.lapis.annotations.Origin
-import io.github.diskria.lapis.annotations.Side
+import io.github.diskria.achievetodo.utils.screen
+import io.github.diskria.lapis.annotations.*
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
-import net.minecraft.client.gui.screens.advancements.AdvancementTabType.Sprites
+import net.minecraft.client.gui.screens.advancements.AdvancementTabType.*
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.resources.Identifier
+import net.minecraft.util.Mth
+import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.ModifyVariable
 import javax.lang.model.element.Modifier.FINAL
@@ -37,6 +44,19 @@ abstract class AdvancementsScreenFixes {
     )
     fun AdvancementsScreen.horizontalScrollByShift(tab: AdvancementTab, x: Double, y: Double, op: Op<Unit>) =
         if (minecraft.hasShiftDown()) op(tab, y, 0.0) else op(tab, x, y)
+
+    @WrapMethod(method = ["extractRenderState"])
+    fun debugAltPixelCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
+        op(graphics)
+        if (!AchieveToDoMod.DEBUG) return
+        if (!InputConstants.isKeyDown(InputConstants.KEY_F24)) return
+        val mouseX = graphics.mouseX()
+        val mouseY = graphics.mouseY()
+        val hue = (System.currentTimeMillis() % 1500L) / 1500f
+        val color = 0xFF000000.toInt() or Mth.hsvToRgb(hue, 1f, 1f)
+        graphics.nextStratum()
+        graphics.fill(mouseX, mouseY, mouseX + 1, mouseY + 1, color)
+    }
 }
 
 @KMixin<AdvancementTab>(Side.Client)
@@ -60,7 +80,7 @@ abstract class AdvancementTabFixes {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMinX(minX: Int, x0: Int, op: Op<Int>) =
-        op(minX, widget.x + Widget.FRAME_X_OFFSET + widget.frameSpritePadH - Tree.PADDING)
+        op(minX, widget.x + Widget.TitleBox.CAP_WIDTH + widget.frameSpritePadH - Tree.PADDING)
 
     @WrapOperation(
         method = ["addWidget"],
@@ -70,7 +90,7 @@ abstract class AdvancementTabFixes {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMaxX(maxX: Int, x1: Int, op: Op<Int>) =
-        op(maxX, widget.x + Widget.FRAME_X_OFFSET + Widget.FRAME_SPRITE_SIZE - widget.frameSpritePadH + Tree.PADDING)
+        op(maxX, widget.x + Widget.TitleBox.CAP_WIDTH + Widget.FRAME_SIZE - widget.frameSpritePadH + Tree.PADDING)
 
     @WrapOperation(
         method = ["addWidget"],
@@ -90,7 +110,34 @@ abstract class AdvancementTabFixes {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMaxY(maxY: Int, y1: Int, op: Op<Int>) =
-        op(maxY, widget.y + Widget.FRAME_SPRITE_SIZE - widget.frameSpritePadV + Tree.PADDING)
+        op(maxY, widget.y + Widget.FRAME_SIZE - widget.frameSpritePadV + Tree.PADDING)
+
+    @WrapWithCondition(
+        method = ["extractTab"],
+        at = [At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;requestCursor(Lcom/mojang/blaze3d/platform/cursor/CursorType;)V"
+        )]
+    )
+    fun fixVanillaPointerCheckDRY(graphics: GuiGraphicsExtractor, cursor: CursorType) = false
+
+    @WrapMethod(method = ["extractTab"])
+    fun AdvancementTab.reusePointerCheck(
+        graphics: GuiGraphicsExtractor,
+        xo: Int, yo: Int,
+        selected: Boolean,
+        op: Op<Unit>
+    ) {
+        op(graphics, xo, yo, selected)
+        if (selected) return
+        val hovered = isMouseOver(
+            screen.windowLeft, screen.windowTop,
+            graphics.mouseX().toDouble(), graphics.mouseY().toDouble(),
+        )
+        if (hovered) {
+            graphics.requestCursor(CursorTypes.POINTING_HAND)
+        }
+    }
 
     @KShadow(PRIVATE)
     abstract val minX: Int
@@ -103,6 +150,38 @@ abstract class AdvancementTabFixes {
 abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabType) {
 
     private val advancementsScreen get() = Minecraft.getInstance().gui.screen() as? AdvancementsScreen
+
+    private val overlapOffset by lazy {
+        when (type) {
+            LEFT -> Tab.OVERLAP to 0
+            ABOVE -> 0 to Tab.OVERLAP
+            RIGHT -> -Tab.OVERLAP to 0
+            BELOW -> 0 to -Tab.OVERLAP
+        }
+    }
+
+    @WrapMethod(method = ["isMouseOver"])
+    fun fixMouseOverCheck(
+        xo: Int, xy: Int,
+        index: Int,
+        mouseX: Double, mouseY: Double,
+        op: Op<Boolean>
+    ): Boolean {
+        val screen = advancementsScreen ?: return op(xo, xy, index, mouseX, mouseY)
+        val isOutsideWindow = when (type) {
+            LEFT -> mouseX < screen.windowLeft
+            ABOVE -> mouseY < screen.windowTop
+            RIGHT -> mouseX >= screen.windowRight
+            BELOW -> mouseY >= screen.windowBottom
+        }
+        if (!isOutsideWindow) return false
+        val (dx, dy) = overlapOffset
+        val tabMinX = xo + dx + type.getX(index)
+        val tabMinY = xy + dy + type.getY(index)
+        val adjustedMouseX = if (mouseX == tabMinX.toDouble()) mouseX + 1e-6 else mouseX
+        val adjustedMouseY = if (mouseY == tabMinY.toDouble()) mouseY + 1e-6 else mouseY
+        return op(xo + dx, xy + dy, index, adjustedMouseX, adjustedMouseY)
+    }
 
     @WrapOperation(
         method = ["extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIZI)V"],
@@ -124,7 +203,7 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
     ) {
         val screen = advancementsScreen
         val finalTexture = if (screen?.isResized == true) {
-            val isVertical = type == AdvancementTabType.ABOVE || type == AdvancementTabType.BELOW
+            val isVertical = type == ABOVE || type == BELOW
             val tabStart = if (isVertical) x else y
             val tabEnd = tabStart + if (isVertical) width else height
             val windowStart = if (isVertical) screen.windowLeft else screen.windowTop
@@ -141,6 +220,9 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
 
 @KMixin<AdvancementWidget>(Side.Client)
 abstract class AdvancementWidgetFixes {
+
+    @Extension
+    var forceShowTooltipBelowRight: Boolean = false
 
     @WrapOperation(
         method = ["extractConnectivity"],
@@ -167,31 +249,113 @@ abstract class AdvancementWidgetFixes {
 
     @ModifyVariable(
         method = ["extractHover(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIFIII)V"],
-        name = ["topSide"],
-        at = [At(value = "STORE")]
+        name = ["topSide"], at = [At("STORE")]
     )
-    fun AdvancementWidget.fixHoverOutOfScreen(
-        originalTopMode: Boolean,
+    context(
         @Local(name = ["titleTop"]) titleTop: Int,
-        @Local(name = ["titleBarBottom"]) titleBarBottom: Int,
+        @Local(name = ["titleBarBottom"]) titleBottom: Int,
         @Local(name = ["descriptionHeight"]) descriptionHeight: Int,
-    ): Boolean {
-        val screen = tab?.screen
-        val finalTopMode = if (screen != null) {
-            val tooltipBottom = titleBarBottom + descriptionHeight
-            val tooltipTop = titleTop - descriptionHeight
-            val screenBottom = screen.height - screen.treeTop
-            val screenTop = -screen.treeTop
+    )
+    fun AdvancementWidget.findOptimalTooltipVerticalDirection(original: Boolean): Boolean {
+        val showAbove = if (forceShowTooltipBelowRight) {
+            false
+        } else {
+            val screen = screen ?: return original
+            val belowEdge = titleBottom + descriptionHeight
+            val aboveEdge = titleTop - descriptionHeight
+            val treeBottom = screen.treeHeight
+            val treeTop = 0
+            // No extra clearance needed: the title box already has built-in vertical padding within its sprite bounds
+            val clearance = 0
             when {
-                tooltipBottom < screen.treeHeight -> false
-                tooltipTop >= 0 -> true
-                tooltipBottom <= screenBottom -> false
-                tooltipTop >= screenTop -> true
-                else -> minecraft.hasAltDown()
+                belowEdge <= treeBottom - clearance -> false
+                aboveEdge >= treeTop + clearance -> true
+                else -> {
+                    val screenTop = -screen.treeTop
+                    val screenBottom = screenTop + screen.height
+                    when {
+                        belowEdge <= screenBottom - clearance -> false
+                        aboveEdge >= screenTop + clearance -> true
+                        else -> screenTop - aboveEdge < belowEdge - screenBottom
+                    }
+                }
             }
-        } else originalTopMode
-        return finalTopMode
+        }
+        return showAbove
     }
+
+    @ModifyVariable(
+        method = ["extractHover(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIFIII)V"],
+        name = ["leftSide"], at = [At("STORE")]
+    )
+    context(
+        @Local(argsOnly = true, name = ["xo"]) scrollX: Int,
+    )
+    fun AdvancementWidget.findOptimalTooltipHorizontalDirection(original: Boolean): Boolean {
+        val showLeft = if (forceShowTooltipBelowRight) {
+            false
+        } else {
+            val screen = screen ?: return original
+            val treeX = scrollX + x
+            val rightEdge = treeX + width
+            val leftEdge = treeX - width + Widget.TitleBox.CAP_WIDTH + Widget.FRAME_SIZE + Widget.TitleBox.TEXT_GAP
+            val treeRight = screen.treeWidth
+            val treeLeft = 0
+            val clearance = Widget.TitleBox.VERTICAL_PADDING
+            when {
+                rightEdge <= treeRight - clearance -> false
+                leftEdge >= treeLeft + clearance -> true
+                else -> {
+                    val screenLeft = -screen.treeLeft
+                    val screenRight = screenLeft + screen.width
+                    when {
+                        rightEdge <= screenRight - clearance -> false
+                        leftEdge >= screenLeft + clearance -> true
+                        else -> screenLeft - leftEdge < rightEdge - screenRight
+                    }
+                }
+            }
+        }
+        return showLeft
+    }
+
+    @ModifyExpressionValue(
+        method = ["extractHover(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIFIII)V"],
+        at = [At(value = "CONSTANT", args = ["intValue=200"])]
+    )
+    fun AdvancementWidget.fixTooltipProgressBarWidth(original: Int) = width
+
+    @ModifyExpressionValue(
+        method = ["isMouseOver(IIII)Z"],
+        at = [At(
+            value = "FIELD",
+            target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementWidget;x:I",
+            opcode = Opcodes.GETFIELD
+        )]
+    )
+    fun AdvancementWidget.fixHitboxFrameX(original: Int) = original + Widget.TitleBox.CAP_WIDTH + frameSpritePadH
+
+    @ModifyExpressionValue(
+        method = ["isMouseOver(IIII)Z"],
+        at = [At(
+            value = "FIELD",
+            target = "Lnet/minecraft/client/gui/screens/advancements/AdvancementWidget;y:I",
+            opcode = Opcodes.GETFIELD
+        )]
+    )
+    fun AdvancementWidget.fixHitboxFrameY(original: Int) = original + frameSpritePadV
+
+    @ModifyExpressionValue(
+        method = ["isMouseOver(IIII)Z"],
+        at = [At(value = "CONSTANT", args = ["intValue=${Widget.FRAME_SIZE}"], ordinal = 0)]
+    )
+    fun AdvancementWidget.fixHitboxFrameWidth(original: Int) = original - frameSpritePadH * 2 - 1
+
+    @ModifyExpressionValue(
+        method = ["isMouseOver(IIII)Z"],
+        at = [At(value = "CONSTANT", args = ["intValue=${Widget.FRAME_SIZE}"], ordinal = 1)]
+    )
+    fun AdvancementWidget.fixHitboxFrameHeight(original: Int) = original - frameSpritePadV * 2 - 1
 
     @KShadow(PRIVATE, FINAL)
     abstract val minecraft: Minecraft
