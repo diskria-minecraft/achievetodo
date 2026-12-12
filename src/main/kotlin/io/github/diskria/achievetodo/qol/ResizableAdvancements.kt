@@ -150,7 +150,8 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     @WrapMethod(method = ["repositionElements()V"])
     fun updateLayout(op: Op<Unit>) {
         op()
-        val presentTabTypes = tabs.values.mapTo(EnumSet.noneOf(AdvancementTabType::class.java)) { it.type }
+        val presentTabs = tabs + screen.fogTabs
+        val presentTabTypes = presentTabs.values.mapTo(EnumSet.noneOf(AdvancementTabType::class.java)) { it.type }
         val leftTabsWidth = if (AdvancementTabType.LEFT in presentTabTypes) Tab.HORIZONTAL_PROTRUSION else 0
         val topTabsHeight = if (AdvancementTabType.ABOVE in presentTabTypes) Tab.VERTICAL_PROTRUSION else 0
         val rightTabsWidth = if (AdvancementTabType.RIGHT in presentTabTypes) Tab.HORIZONTAL_PROTRUSION else 0

@@ -20,7 +20,6 @@ import io.github.diskria.achievetodo.utils.*
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.ChatFormatting
 import net.minecraft.advancements.*
-import net.minecraft.client.data.models.model.TextureMapping
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
@@ -43,8 +42,6 @@ import net.minecraft.util.CommonColors
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
 import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier.FINAL
@@ -215,11 +212,14 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
     @Extension
     fun isTabLurking(tab: AdvancementTab): Boolean {
         val mode = activeSearchMode ?: return false
+        if (tab.rootAdvancement.isFogRootHint) {
+            return false
+        }
         if (mode.usesVirtualTab) {
             return true
         }
         if (mode == AdvancementsSearchMode.TREE) {
-            return searchQuery.isNotEmpty() && screen.countTreeSearchResultsIn(tab.rootAdvancement.id) == 0
+            return searchQuery.isNotEmpty() && screen.countTreeSearchResultsIn(tab.id) == 0
         }
         return false
     }
@@ -595,17 +595,8 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
 abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: AdvancementsScreen) {
 
     private val virtualTabRoot by lazy {
-        val holder = buildTechnicalAdvancement(AdvancementsSearchGridModeTab.TAB_ID) {
-            rootDisplay(
-                /* icon = */ Items.STONE,
-                /* title = */ Component.empty(),
-                /* description = */ Component.empty(),
-                /* background = */ TextureMapping.getBlockTexture(Blocks.STONE).sprite,
-                /* frame = */ AdvancementType.TASK,
-                /* showToast = */ false,
-                /* announceChat = */ false,
-                /* hidden = */ true,
-            )
+        val holder = buildAdvancementHolder(AdvancementsSearchGridModeTab.TAB_ID) {
+            rootDisplay(hidden = true)
         }
         AdvancementNode(holder, null)
     }
@@ -700,7 +691,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
         var y = 0
         searchResults.forEach { (id, node, display, progress) ->
             val originalAdvancement = node.advancement()
-            val childHolder = buildTechnicalAdvancement(id) {
+            val childHolder = buildAdvancementHolder(id) {
                 parent(parentNode.holder())
                 display(display)
                 rewards(originalAdvancement.rewards)
@@ -735,7 +726,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
 abstract class AdvancementsSearchGridModeTab(@Origin val tab: AdvancementTab) {
 
     @Extension
-    val isGridSearchResults: Boolean get() = tab.rootAdvancement.id == TAB_ID
+    val isGridSearchResults: Boolean get() = tab.id == TAB_ID
 
     @WrapWithCondition(
         method = ["extractContents"],
@@ -819,7 +810,7 @@ abstract class AdvancementsSearchTreeModeTab {
     @ModifyReturnValue(method = ["getTitle"], at = [At("RETURN")])
     fun AdvancementTab.attachFoundCount(original: Component): Component {
         if (screen.activeSearchMode != AdvancementsSearchMode.TREE) return original
-        val foundCountStr = screen.countTreeSearchResultsIn(rootAdvancement.id).takeIf { it > 0 } ?: "-"
+        val foundCountStr = screen.countTreeSearchResultsIn(id).takeIf { it > 0 } ?: "-"
         val prefix = Component.literal(foundCountStr.toString()).wrapInParentheses()
             .append(CommonComponents.SPACE)
             .withColor(DARK_GOLD_COLOR).withStyle(ChatFormatting.BOLD)
@@ -834,7 +825,7 @@ abstract class AdvancementsSearchTreeModeWidget(@Origin val widget: AdvancementW
     val isGoldenPath: Boolean
         get() {
             val tab = widget.tab ?: return false
-            return tab.screen.leadsToTreeSearchResult(tab.rootAdvancement.id, widget.advancement.id)
+            return tab.screen.leadsToTreeSearchResult(tab.id, widget.id)
         }
 
     private val isSearchResult: Boolean
@@ -844,7 +835,7 @@ abstract class AdvancementsSearchTreeModeWidget(@Origin val widget: AdvancementW
         get() {
             if (!isSearchResult) return false
             val tab = widget.tab ?: return false
-            return !tab.screen.isTreeSearchResult(tab.rootAdvancement.id, widget.advancement.id)
+            return !tab.screen.isTreeSearchResult(tab.id, widget.id)
         }
 
     @WrapWithCondition(
@@ -1121,7 +1112,7 @@ abstract class AdvancementWidgetTooltipHighlighter {
         lines: List<FormattedCharSequence>,
         x: Int, y: Int,
         color: Int,
-        op: Op<Unit>,
+        op: Op<Unit>
     ) {
         val screen = screen
         val mode = screen?.activeSearchMode

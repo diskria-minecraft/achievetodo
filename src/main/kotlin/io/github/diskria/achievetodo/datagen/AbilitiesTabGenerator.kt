@@ -10,7 +10,9 @@ import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.abilities.AbilityType
 import io.github.diskria.achievetodo.client.gui.DesignCodePalette
-import io.github.diskria.achievetodo.extensions.buildTechnicalAdvancement
+import io.github.diskria.achievetodo.extensions.buildAdvancementHolder
+import io.github.diskria.achievetodo.extensions.template
+import io.github.diskria.achievetodo.extensions.rootDisplay
 import io.github.diskria.achievetodo.extensions.withFooterStyle
 import io.github.diskria.achievetodo.qol.BacapLang
 import io.github.diskria.achievetodo.qol.FlashAdvancementClickEvent
@@ -21,7 +23,6 @@ import net.minecraft.advancements.AdvancementType
 import net.minecraft.advancements.triggers.CriteriaTriggers
 import net.minecraft.advancements.triggers.ImpossibleTrigger
 import net.minecraft.advancements.triggers.PlayerTrigger
-import net.minecraft.client.data.models.model.TextureMapping
 import net.minecraft.commands.arguments.selector.EntitySelector
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.registries.Registries
@@ -58,16 +59,12 @@ class AbilitiesTabGenerator(
     context(output: CachedOutput, jsonSerializer: RegistryOps<JsonElement>)
     private fun generateAdvancements(): List<CompletableFuture<*>> {
         val futures = mutableListOf<CompletableFuture<*>>()
-        val rootHolder = buildTechnicalAdvancement(TAB_ID) {
+        val rootHolder = buildAdvancementHolder(TAB_ID) {
             rootDisplay(
-                /* icon = */ Items.BARRIER,
-                /* title = */ Component.literal(AchieveToDoMod.NAME),
-                /* description = */ ModLang.abilitiesTabRootDescription,
-                /* background = */ TextureMapping.getBlockTexture(Blocks.PACKED_ICE_BRICKS).sprite,
-                /* frame = */ AdvancementType.TASK,
-                /* showToast = */ false,
-                /* announceChat = */ false,
-                /* hidden = */ false,
+                name = Component.literal(AchieveToDoMod.NAME),
+                description = ModLang.abilitiesTabRootDescription,
+                icon = Items.BARRIER.template,
+                background = Blocks.PACKED_ICE_BRICKS,
             )
             addCriterion("tick", tickCriterion)
         }
@@ -78,7 +75,7 @@ class AbilitiesTabGenerator(
 
         AbilityType.entries.forEach { ability ->
             val id = idFor(ability)
-            val holder = buildTechnicalAdvancement(id) {
+            val holder = buildAdvancementHolder(id) {
                 parent(rootHolder)
                 display(
                     /* icon = */ ability.icon ?: error("Unexpected icon for ability '${ability.id}'."),
@@ -89,9 +86,9 @@ class AbilitiesTabGenerator(
                     /* announceChat = */ false,
                     /* hidden = */ false,
                 )
-                rewards(AdvancementRewards.Builder.function(id))
                 addCriterion(DEMYSTIFIED_CRITERION, impossibleCriterion)
                 addCriterion(UNLOCKED_CRITERION, impossibleCriterion)
+                rewards(AdvancementRewards.Builder.function(id))
             }
             futures += output.writeText(
                 text = holder.value.toCompactJson(Advancement.CODEC),

@@ -1,14 +1,17 @@
 package io.github.diskria.achievetodo.extensions
 
 import io.github.diskria.achievetodo.datagen.AbilitiesTabGenerator
-import net.minecraft.advancements.Advancement
-import net.minecraft.advancements.AdvancementHolder
-import net.minecraft.advancements.AdvancementNode
-import net.minecraft.advancements.AdvancementProgress
+import net.minecraft.advancements.*
+import net.minecraft.client.data.models.model.TextureMapping
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.multiplayer.ClientAdvancements
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.world.item.ItemStackTemplate
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
 import kotlin.jvm.optionals.getOrNull
 
 val AdvancementNode.isDisplayable get() = advancement().display.isPresent
@@ -23,8 +26,27 @@ fun AdvancementNode.countAdvancements(): Int = 1 + children().sumOf { it.countAd
 
 val AdvancementNode.parents get() = generateSequence(this) { it.parent() }
 
-fun buildTechnicalAdvancement(id: Identifier, block: Advancement.Builder.() -> Unit): AdvancementHolder =
+fun buildAdvancementHolder(id: Identifier, block: Advancement.Builder.() -> Unit): AdvancementHolder =
     Advancement.Builder.recipeAdvancement().apply(block).build(id)
+
+fun Advancement.Builder.rootDisplay(
+    name: Component = Component.empty(),
+    description: Component = Component.empty(),
+    icon: ItemStackTemplate = Items.STONE.template,
+    background: Block = Blocks.STONE,
+    hidden: Boolean = false,
+) {
+    rootDisplay(
+        icon,
+        name,
+        description,
+        TextureMapping.getBlockTexture(background).sprite,
+        AdvancementType.TASK,
+        false,
+        false,
+        hidden,
+    )
+}
 
 fun AdvancementTab.addWidget(node: AdvancementNode, block: AdvancementWidget.() -> Unit = {}): AdvancementWidget {
     addAdvancement(node)
@@ -36,3 +58,6 @@ fun AdvancementNode.child(holder: AdvancementHolder, block: AdvancementNode.() -
 
 fun ClientAdvancements.getProgressFor(id: Identifier): AdvancementProgress? =
     this[id]?.let { progress()[it] }
+
+val AdvancementTab.id get() = rootAdvancement.id
+val AdvancementWidget.id get() = advancement.id

@@ -57,8 +57,8 @@ object AdvancementsScreenTexture {
 
     object Tab {
         const val OVERLAP = 4
-        val HORIZONTAL_PROTRUSION = AdvancementTabType.LEFT.width - OVERLAP
-        val VERTICAL_PROTRUSION = AdvancementTabType.ABOVE.height - OVERLAP
+        val HORIZONTAL_PROTRUSION = LEFT.width - OVERLAP
+        val VERTICAL_PROTRUSION = ABOVE.height - OVERLAP
     }
 
     object Widget {
@@ -115,6 +115,8 @@ val AdvancementTabType.iconOffsetY
         BELOW -> 6
         LEFT, RIGHT -> 5
     }
+
+val AdvancementTabType.isVertical get() = this == ABOVE || this == BELOW
 
 fun AdvancementsScreenTexture.ReusablePixel.draw(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
     graphics.blit(

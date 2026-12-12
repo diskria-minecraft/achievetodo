@@ -35,6 +35,7 @@ import javax.lang.model.element.Modifier.PRIVATE
 
 @KMixin<AdvancementsScreen>(Side.Client)
 abstract class AdvancementsScreenFixes {
+
     @WrapOperation(
         method = ["mouseScrolled(DDDD)Z"],
         at = [At(
@@ -44,6 +45,19 @@ abstract class AdvancementsScreenFixes {
     )
     fun AdvancementsScreen.horizontalScrollByShift(tab: AdvancementTab, x: Double, y: Double, op: Op<Unit>) =
         if (minecraft.hasShiftDown()) op(tab, y, 0.0) else op(tab, x, y)
+
+    @ModifyExpressionValue(
+        method = ["extractWindow"],
+        at = [At(
+            value = "INVOKE",
+            target = "Ljava/util/Map;values()Ljava/util/Collection;",
+            ordinal = 0
+        )]
+    )
+    fun sortTabsRender(tabs: Collection<AdvancementTab>): Collection<AdvancementTab> {
+        val selected = selectedTab
+        return tabs.sortedWith(compareBy<AdvancementTab> { it === selected }.thenBy { it.type.isVertical })
+    }
 
     @WrapMethod(method = ["extractRenderState"])
     fun debugAltPixelCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
@@ -57,6 +71,9 @@ abstract class AdvancementsScreenFixes {
         graphics.nextStratum()
         graphics.fill(mouseX, mouseY, mouseX + 1, mouseY + 1, color)
     }
+
+    @KShadow(PRIVATE)
+    abstract val selectedTab: AdvancementTab?
 }
 
 @KMixin<AdvancementTab>(Side.Client)
@@ -203,7 +220,7 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
     ) {
         val screen = advancementsScreen
         val finalTexture = if (screen?.isResized == true) {
-            val isVertical = type == ABOVE || type == BELOW
+            val isVertical = type.isVertical
             val tabStart = if (isVertical) x else y
             val tabEnd = tabStart + if (isVertical) width else height
             val windowStart = if (isVertical) screen.windowLeft else screen.windowTop

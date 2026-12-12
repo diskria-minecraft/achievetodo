@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.extensions.Op
+import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.utils.getWidget
@@ -125,7 +126,7 @@ abstract class FlashingAdvancementTab {
     )
     fun AdvancementTab.waitFlashingHovered(original: Boolean): Boolean {
         val flashingId = screen.flashingWidget?.advancement?.id ?: return original
-        if (widget.advancement.id != flashingId) return false
+        if (widget.id != flashingId) return false
         if (original) screen.stopFlashing()
         return original
     }

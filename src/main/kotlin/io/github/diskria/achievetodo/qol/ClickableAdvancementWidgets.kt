@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.extensions.Op
+import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -95,7 +96,7 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             val clicked = clickedWidget
             val listener = onClickListener
             if (hovered != null && clicked != null && listener != null && clicked === hovered) {
-                listener(clicked.advancement.id)
+                listener(clicked.id)
             }
             resetWidgetClick()
         }
