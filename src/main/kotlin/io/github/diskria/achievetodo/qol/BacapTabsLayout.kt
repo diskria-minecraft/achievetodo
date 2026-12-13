@@ -53,29 +53,35 @@ abstract class BacapTabsLayout {
 
 private val FIXED_TAB_LAYOUT = mapOf(
     ABOVE to listOf(
-        Identifier.fromNamespaceAndPath("blazeandcave", "bacap/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "mining/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "building/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "farming/root"),
-        Identifier.withDefaultNamespace("husbandry/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "monsters/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "weaponry/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "biomes/root"),
+        bacapId("bacap"),
+        bacapId("mining"),
+        bacapId("building"),
+        bacapId("farming"),
+        vanillaId("husbandry"),
+        bacapId("monsters"),
+        bacapId("weaponry"),
+        bacapId("biomes"),
     ),
     BELOW to listOf(
-        Identifier.withDefaultNamespace("adventure/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "redstone/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "enchanting/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "statistics/root"),
-        Identifier.withDefaultNamespace("nether/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "potion/root"),
-        Identifier.withDefaultNamespace("end/root"),
-        Identifier.fromNamespaceAndPath("blazeandcave", "challenges/root"),
+        vanillaId("adventure"),
+        bacapId("redstone"),
+        bacapId("enchanting"),
+        bacapId("statistics"),
+        vanillaId("nether"),
+        bacapId("potion"),
+        vanillaId("end"),
+        bacapId("challenges"),
     ),
     LEFT to listOf(
         AbilitiesTabGenerator.TAB_ID,
     ),
 )
+
+private fun vanillaId(pathPrefix: String, pathSuffix: String = "/root") =
+    Identifier.withDefaultNamespace(pathPrefix + pathSuffix)
+
+private fun bacapId(pathPrefix: String, pathSuffix: String = "/root") =
+    Identifier.fromNamespaceAndPath("blazeandcave", pathPrefix + pathSuffix)
 
 private val FIXED_TOTAL = FIXED_TAB_LAYOUT.values.sumOf { it.size }
 

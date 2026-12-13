@@ -11,7 +11,6 @@ import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.ReusablePixel
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Window
-import io.github.diskria.achievetodo.utils.clampScroll
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.Minecraft
@@ -163,7 +162,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         val bottomEdge = windowBottom + bottomTabsHeight + clearance
         val windowBounds = ScreenRectangle(leftEdge, topEdge, rightEdge - leftEdge, bottomEdge - topEdge)
         layout.visitWidgets { it.isVisible = !it.rectangle.intersects(windowBounds) }
-        tabs.values.forEach { it.clampScroll() }
+        tabs.values.forEach { it.centerIfNeeded() }
     }
 
     @WrapMethod(method = ["removed()V"])
@@ -180,7 +179,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V",
         )]
     )
-    fun renderWindow(
+    fun extractNineSlicedWindow(
         graphics: GuiGraphicsExtractor,
         pipeline: GuiPipeline,
         texture: Identifier,
@@ -296,8 +295,6 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
 @KMixin<AdvancementTab>(Side.Client)
 abstract class ResizableAdvancementTab {
 
-    private val advancementsScreen get() = getScreen()
-
     @ModifyExpressionValue(
         method = [
             "tick(II)V",
@@ -308,7 +305,7 @@ abstract class ResizableAdvancementTab {
         ],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.WIDTH}"])]
     )
-    fun modifyTreeWidth(original: Int): Int = advancementsScreen.treeWidth
+    fun AdvancementTab.modifyTreeWidth(original: Int): Int = screen.treeWidth
 
     @ModifyExpressionValue(
         method = [
@@ -320,42 +317,42 @@ abstract class ResizableAdvancementTab {
         ],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.HEIGHT}"])]
     )
-    fun modifyTreeHeight(original: Int): Int = advancementsScreen.treeHeight
+    fun AdvancementTab.modifyTreeHeight(original: Int): Int = screen.treeHeight
 
     @ModifyExpressionValue(
         method = ["centerIfNeeded"],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.WIDTH / 2}"])]
     )
-    fun modifyTreeCenterX(original: Int): Int = advancementsScreen.treeWidth / 2
+    fun AdvancementTab.modifyTreeCenterX(original: Int): Int = screen.treeWidth / 2
 
     @ModifyExpressionValue(
         method = ["centerIfNeeded"],
         at = [At(value = "CONSTANT", args = ["intValue=${Tree.HEIGHT / 2}"])]
     )
-    fun modifyTreeCenterY(original: Int): Int = advancementsScreen.treeHeight / 2
+    fun AdvancementTab.modifyTreeCenterY(original: Int): Int = screen.treeHeight / 2
 
     @ModifyExpressionValue(
         method = ["extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"],
         at = [At(value = "CONSTANT", args = ["intValue=${AdvancementsScreen.BACKGROUND_TILE_COUNT_X + 1}"])]
     )
-    fun modifyBackgroundTileColumns(original: Int): Int =
-        advancementsScreen.treeWidth / AdvancementsScreen.BACKGROUND_TILE_WIDTH + 1
+    fun AdvancementTab.modifyBackgroundTileColumns(original: Int): Int =
+        screen.treeWidth / AdvancementsScreen.BACKGROUND_TILE_WIDTH + 1
 
     @ModifyExpressionValue(
         method = ["extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"],
         at = [At(value = "CONSTANT", args = ["intValue=${AdvancementsScreen.BACKGROUND_TILE_COUNT_Y + 1}"])]
     )
-    fun modifyBackgroundTileRows(original: Int): Int =
-        advancementsScreen.treeHeight / AdvancementsScreen.BACKGROUND_TILE_HEIGHT + 1
+    fun AdvancementTab.modifyBackgroundTileRows(original: Int): Int =
+        screen.treeHeight / AdvancementsScreen.BACKGROUND_TILE_HEIGHT + 1
 
     @WrapOperation(
         method = ["tick(II)V"],
         at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F", ordinal = 0)]
     )
-    fun smoothFadeIn(value: Float, min: Float, max: Float, op: Op<Float>): Float {
+    fun AdvancementTab.smoothFadeIn(value: Float, min: Float, max: Float, op: Op<Float>): Float {
         val distance = max - fade
         val smoothStep = (distance * 0.25f).coerceAtLeast(0.01f)
-        val finalValue = Mth.lerp(advancementsScreen.resizeRatio, value, fade + smoothStep)
+        val finalValue = Mth.lerp(screen.resizeRatio, value, fade + smoothStep)
         return op(finalValue, min, max)
     }
 
@@ -363,10 +360,10 @@ abstract class ResizableAdvancementTab {
         method = ["tick(II)V"],
         at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F", ordinal = 1)]
     )
-    fun smoothFadeOut(value: Float, min: Float, max: Float, op: Op<Float>): Float {
+    fun AdvancementTab.smoothFadeOut(value: Float, min: Float, max: Float, op: Op<Float>): Float {
         val distance = fade - min
         val smoothStep = (distance * 0.1f).coerceAtLeast(0.002f)
-        val finalValue = Mth.lerp(advancementsScreen.resizeRatio, value, fade - smoothStep)
+        val finalValue = Mth.lerp(screen.resizeRatio, value, fade - smoothStep)
         return op(finalValue, min, max)
     }
 

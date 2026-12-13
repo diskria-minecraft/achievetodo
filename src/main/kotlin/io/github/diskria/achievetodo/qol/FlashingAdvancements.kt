@@ -102,11 +102,36 @@ abstract class FlashingAdvancementsScreen(@Origin val screen: AdvancementsScreen
         op(clientAdvancements, tab, tellServer)
     }
 
+    @WrapMethod(method = ["onAdvancementsUpdated"])
+    fun restoreFlashingOnAdvancementsUpdate(op: Op<Unit>) {
+        val oldWidget = flashingWidget
+        val mode = oldWidget?.activeFlashingMode
+        val blinkPose = oldWidget?.isFlashingInBlinkPose ?: false
+        op()
+        if (oldWidget != null && mode != null && flashingTicks > 0) {
+            val flashingId = oldWidget.id
+            val targetTab = advancements.tree()[flashingId]?.root()?.holder()
+            val newWidget = targetTab?.let { tabs[it]?.getWidget(flashingId) }
+            if (newWidget != null) {
+                if (selectedTab?.rootAdvancement != targetTab) {
+                    advancements.setSelectedTab(targetTab, true)
+                    selectedTab = tabs[targetTab]
+                }
+                flashingWidget = newWidget.apply {
+                    activeFlashingMode = mode
+                    isFlashingInBlinkPose = blinkPose
+                }
+            } else {
+                stopFlashing()
+            }
+        }
+    }
+
     @KShadow(PRIVATE, FINAL)
     abstract val advancements: ClientAdvancements
 
     @KShadow(PRIVATE)
-    abstract val selectedTab: AdvancementTab?
+    abstract var selectedTab: AdvancementTab?
 
     @KShadow(PRIVATE, FINAL)
     abstract val tabs: Map<AdvancementHolder, AdvancementTab>

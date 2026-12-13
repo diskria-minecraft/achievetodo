@@ -11,8 +11,8 @@ import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.abilities.AbilityType
 import io.github.diskria.achievetodo.client.gui.DesignCodePalette
 import io.github.diskria.achievetodo.extensions.buildAdvancementHolder
-import io.github.diskria.achievetodo.extensions.template
 import io.github.diskria.achievetodo.extensions.rootDisplay
+import io.github.diskria.achievetodo.extensions.template
 import io.github.diskria.achievetodo.extensions.withFooterStyle
 import io.github.diskria.achievetodo.qol.BacapLang
 import io.github.diskria.achievetodo.qol.FlashAdvancementClickEvent

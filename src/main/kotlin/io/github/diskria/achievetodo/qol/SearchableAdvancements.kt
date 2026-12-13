@@ -389,6 +389,12 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
         }
     }
 
+    @WrapMethod(method = ["onAdvancementsUpdated"])
+    fun researchOnAdvancementsUpdate(op: Op<Unit>) {
+        op()
+        refreshSearch()
+    }
+
     @WrapOperation(
         method = ["extractInside"],
         at = [At(
@@ -685,7 +691,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
         virtualTab.resetContents()
         if (searchResults.isEmpty()) return
         virtualTab.setScroll(gridHorizontalMargin.toDouble(), Tree.PADDING.toDouble())
-        virtualTab.markCentered()
+//        virtualTab.markCentered()
         var parentNode = virtualTabRoot
         var x = 0
         var y = 0
@@ -1013,20 +1019,7 @@ abstract class AdvancementsSearchCriteriaModeScreen(@Origin val screen: Advancem
 
     @Extension
     fun searchInCriteriaMode() {
-        updateResults()
-    }
-
-    @WrapMethod(method = ["onAdvancementsUpdated"])
-    fun updateCandidates(op: Op<Unit>) {
-        op()
-        widgetsCache.clear()
-        val idToRestore = selectedCandidateIndex?.let { candidates.getOrNull(it) }?.id
-        candidates = advancements.searchCandidates().filter { it.node.isProgressible }.toList()
-        selectedCandidateIndex = when {
-            candidates.isEmpty() -> null
-            idToRestore != null -> candidates.indexOfFirstOrNull { (id) -> id == idToRestore } ?: 0
-            else -> 0
-        }
+        updateCandidates()
         updateResults()
     }
 
@@ -1070,6 +1063,17 @@ abstract class AdvancementsSearchCriteriaModeScreen(@Origin val screen: Advancem
     )
     fun AdvancementsScreen.pretendTabUnselected(original: AdvancementTab?): AdvancementTab? =
         if (activeSearchMode == AdvancementsSearchMode.CRITERIA) null else original
+
+    private fun updateCandidates() {
+        widgetsCache.clear()
+        val idToRestore = selectedCandidateIndex?.let { candidates.getOrNull(it) }?.id
+        candidates = advancements.searchCandidates().filter { it.node.isProgressible }.toList()
+        selectedCandidateIndex = when {
+            candidates.isEmpty() -> null
+            idToRestore != null -> candidates.indexOfFirstOrNull { (id) -> id == idToRestore } ?: 0
+            else -> 0
+        }
+    }
 
     private fun updateResults() {
         val idToRestore = selectedSearchResultIndex?.let { searchResults.getOrNull(it) }?.id

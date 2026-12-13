@@ -6,7 +6,10 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
+import io.github.diskria.achievetodo.utils.getWidget
+import io.github.diskria.achievetodo.utils.hovered
 import io.github.diskria.lapis.annotations.*
+import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
@@ -109,8 +112,31 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
         op()
     }
 
+    @WrapMethod(method = ["onAdvancementsUpdated"])
+    fun restoreClickOnAdvancementsUpdate(op: Op<Unit>) {
+        val hoveredId = hoveredWidget?.id
+        val clickedId = clickedWidget?.id
+        resetWidgetClick()
+        op()
+        if (hoveredId != null) {
+            val node = advancements.tree()[hoveredId] ?: return
+            val tab = tabs[node.root().holder()] ?: return
+            val newWidget = tab.getWidget(hoveredId) ?: return
+            onWidgetHovered(tab, newWidget)
+            if (clickedId == hoveredId) {
+                clickedWidget = newWidget
+            }
+        }
+    }
+
+    @KShadow(PRIVATE, FINAL)
+    abstract val tabs: Map<AdvancementHolder, AdvancementTab>
+
     @KShadow(PRIVATE, FINAL)
     abstract val advancements: ClientAdvancements
+
+    @KShadow(PRIVATE)
+    abstract val selectedTab: AdvancementTab?
 
     @KShadow(PRIVATE)
     abstract val isScrolling: Boolean

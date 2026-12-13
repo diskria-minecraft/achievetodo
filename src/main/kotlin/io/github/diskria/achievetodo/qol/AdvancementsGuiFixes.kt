@@ -3,6 +3,7 @@ package io.github.diskria.achievetodo.qol
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.blaze3d.platform.InputConstants
@@ -10,13 +11,19 @@ import com.mojang.blaze3d.platform.cursor.CursorType
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.extensions.Op
+import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
+import io.github.diskria.achievetodo.utils.fade
+import io.github.diskria.achievetodo.utils.getWidget
+import io.github.diskria.achievetodo.utils.hovered
 import io.github.diskria.achievetodo.utils.minecraft
+import io.github.diskria.achievetodo.utils.resetHovered
 import io.github.diskria.achievetodo.utils.screen
 import io.github.diskria.lapis.annotations.*
+import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
@@ -29,7 +36,9 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
+import org.spongepowered.asm.mixin.injection.Inject
 import org.spongepowered.asm.mixin.injection.ModifyVariable
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
@@ -59,6 +68,13 @@ abstract class AdvancementsScreenFixes {
         return tabs.sortedWith(compareBy<AdvancementTab> { it === selected }.thenBy { it.type.isVertical })
     }
 
+    @WrapOperation(
+        method = ["onAdvancementsUpdated"],
+        at = [At(value = "INVOKE:LAST", target = "Ljava/util/Iterator;next()Ljava/lang/Object;")]
+    )
+    fun pickFirstTabOnFallback(iterator: Iterator<AdvancementTab>, op: Op<Any>): Any =
+        iterator.asSequence().minWith(compareBy({ it.type.ordinal }, { it.index }))
+
     @WrapMethod(method = ["extractRenderState"])
     fun debugAltPixelCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         op(graphics)
@@ -72,12 +88,72 @@ abstract class AdvancementsScreenFixes {
         graphics.fill(mouseX, mouseY, mouseX + 1, mouseY + 1, color)
     }
 
+    @KShadow(PRIVATE, FINAL)
+    abstract val tabs: Map<AdvancementHolder, AdvancementTab>
+
     @KShadow(PRIVATE)
     abstract val selectedTab: AdvancementTab?
 }
 
 @KMixin<AdvancementTab>(Side.Client)
-abstract class AdvancementTabFixes {
+abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
+
+    private var lastTreeWidth: Int = -1
+    private var lastTreeHeight: Int = -1
+    private var pendingHoveredId: Identifier? = null
+
+    @WrapMethod(method = ["centerIfNeeded"])
+    fun fixScrollOutOfBounds(op: Op<Unit>) {
+        op()
+        pendingHoveredId?.let { targetId ->
+            pendingHoveredId = null
+            hovered = tab.getWidget(targetId)
+            if (hovered == null) {
+                tab.resetHovered()
+            }
+        }
+        if (!centered || minX > maxX || minY > maxY) return
+        val treeWidth = tab.screen.treeWidth
+        val treeHeight = tab.screen.treeHeight
+        if (lastTreeWidth != -1 && lastTreeWidth != treeWidth) {
+            scrollX += (treeWidth - lastTreeWidth) / 2.0
+        }
+        if (lastTreeHeight != -1 && lastTreeHeight != treeHeight) {
+            scrollY += (treeHeight - lastTreeHeight) / 2.0
+        }
+        lastTreeWidth = treeWidth
+        lastTreeHeight = treeHeight
+        val minLimitX = minOf(treeWidth - maxX, -minX).toDouble()
+        val maxLimitX = maxOf(treeWidth - maxX, -minX).toDouble()
+        val minLimitY = minOf(treeHeight - maxY, -minY).toDouble()
+        val maxLimitY = maxOf(treeHeight - maxY, -minY).toDouble()
+        scrollX = scrollX.coerceIn(minLimitX, maxLimitX)
+        scrollY = scrollY.coerceIn(minLimitY, maxLimitY)
+    }
+
+    private var initialMinX = 0
+    private var initialMaxX = 0
+    private var initialMinY = 0
+    private var initialMaxY = 0
+
+    @Inject(method = ["<init>"], at = [At("RETURN")])
+    fun captureInitialBounds(ci: CallbackInfo) {
+        initialMinX = minX
+        initialMaxX = maxX
+        initialMinY = minY
+        initialMaxY = maxY
+    }
+
+    @WrapMethod(method = ["copyPosition"])
+    fun restoreStateOnCopy(source: AdvancementTab, op: Operation<Unit>) {
+        op(source)
+        minX = initialMinX
+        maxX = initialMaxX
+        minY = initialMinY
+        maxY = initialMaxY
+        fade = source.fade
+        pendingHoveredId = source.hovered?.id
+    }
 
     @WrapOperation(
         method = ["scroll"], at = [At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D", ordinal = 0)]
@@ -139,7 +215,7 @@ abstract class AdvancementTabFixes {
     fun fixVanillaPointerCheckDRY(graphics: GuiGraphicsExtractor, cursor: CursorType) = false
 
     @WrapMethod(method = ["extractTab"])
-    fun AdvancementTab.reusePointerCheck(
+    fun reusePointerCheck(
         graphics: GuiGraphicsExtractor,
         xo: Int, yo: Int,
         selected: Boolean,
@@ -147,8 +223,8 @@ abstract class AdvancementTabFixes {
     ) {
         op(graphics, xo, yo, selected)
         if (selected) return
-        val hovered = isMouseOver(
-            screen.windowLeft, screen.windowTop,
+        val hovered = tab.isMouseOver(
+            tab.screen.windowLeft, tab.screen.windowTop,
             graphics.mouseX().toDouble(), graphics.mouseY().toDouble(),
         )
         if (hovered) {
@@ -156,11 +232,35 @@ abstract class AdvancementTabFixes {
         }
     }
 
-    @KShadow(PRIVATE)
-    abstract val minX: Int
+    @KShadow(PRIVATE, FINAL)
+    abstract val widgets: Map<AdvancementHolder, AdvancementWidget>
 
     @KShadow(PRIVATE)
-    abstract val minY: Int
+    abstract var scrollX: Double
+
+    @KShadow(PRIVATE)
+    abstract var scrollY: Double
+
+    @KShadow(PRIVATE)
+    abstract var minX: Int
+
+    @KShadow(PRIVATE)
+    abstract var minY: Int
+
+    @KShadow(PRIVATE)
+    abstract var maxX: Int
+
+    @KShadow(PRIVATE)
+    abstract var maxY: Int
+
+    @KShadow(PRIVATE)
+    abstract var fade: Float
+
+    @KShadow(PRIVATE)
+    abstract var centered: Boolean
+
+    @KShadow(PRIVATE)
+    abstract var hovered: AdvancementWidget?
 }
 
 @KMixin<AdvancementTabType>(Side.Client)

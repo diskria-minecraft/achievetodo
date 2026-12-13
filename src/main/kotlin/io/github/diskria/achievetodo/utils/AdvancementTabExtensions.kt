@@ -3,8 +3,6 @@ package io.github.diskria.achievetodo.utils
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.qol.treeHeight
-import io.github.diskria.achievetodo.qol.treeWidth
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
@@ -20,25 +18,22 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
         widgets.clear()
         widgets[root.advancement] = root.apply { clearChildren() }
         resetHovered()
-        setMin(Int.MAX_VALUE, Int.MAX_VALUE)
-        setMax(Int.MIN_VALUE, Int.MIN_VALUE)
+        minX = Int.MAX_VALUE
+        minY = Int.MAX_VALUE
+        maxX = Int.MIN_VALUE
+        maxY = Int.MIN_VALUE
         setScroll(0.toDouble(), 0.toDouble())
-        invalidateCentered()
+        resetCentered()
     }
 
     @Extension
     fun resetHovered() {
-        hovered = null
-        fade = 0f
+        hoveredInternal = null
+        fadeInternal = 0f
     }
 
     @Extension
-    fun markCentered() {
-        centered = true
-    }
-
-    @Extension
-    fun invalidateCentered() {
+    fun resetCentered() {
         centered = false
     }
 
@@ -50,38 +45,9 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
     }
 
     @Extension
-    fun clampScroll() {
-        if (!centered || minX > maxX || minY > maxY) return
-        val treeWidth = tab.screen.treeWidth
-        val treeHeight = tab.screen.treeHeight
-        scrollX = if (maxX - minX > treeWidth) {
-            scrollX.coerceIn((treeWidth - maxX).toDouble(), (-minX).toDouble())
-        } else {
-            (treeWidth - (maxX + minX)) / 2.0
-        }
-        scrollY = if (maxY - minY > treeHeight) {
-            scrollY.coerceIn((treeHeight - maxY).toDouble(), (-minY).toDouble())
-        } else {
-            (treeHeight - (maxY + minY)) / 2.0
-        }
-    }
-
-    @Extension
-    fun setMin(x: Int?, y: Int?) {
-        x?.let { minX = it }
-        y?.let { minY = it }
-    }
-
-    @Extension
-    fun setMax(x: Int?, y: Int?) {
-        x?.let { maxX = it }
-        y?.let { maxY = it }
-    }
-
-    @Extension
-    fun setScroll(x: Double?, y: Double?) {
-        x?.let { scrollX = it }
-        y?.let { scrollY = it }
+    fun setScroll(x: Double, y: Double) {
+        scrollX = x
+        scrollY = y
     }
 
     @Extension
@@ -118,14 +84,22 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
     @KShadow(PRIVATE)
     abstract var maxY: Int
 
+    @MappingName("fade")
     @KShadow(PRIVATE)
-    abstract var fade: Float
+    abstract var fadeInternal: Float
+
+    @Extension
+    val fade: Float get() = fadeInternal
 
     @KShadow(PRIVATE)
     abstract var centered: Boolean
 
+    @MappingName("hovered")
     @KShadow(PRIVATE)
-    abstract var hovered: AdvancementWidget?
+    abstract var hoveredInternal: AdvancementWidget?
+
+    @Extension
+    val hovered: AdvancementWidget? get() = hoveredInternal
 
     @MappingName("scroll")
     @KShadow(PUBLIC)

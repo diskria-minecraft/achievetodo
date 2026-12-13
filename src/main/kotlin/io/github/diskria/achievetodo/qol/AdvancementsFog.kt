@@ -316,7 +316,10 @@ abstract class FogAdvancementsScreen {
 
     @ModifyReceiver(
         method = ["onAdvancementsUpdated"],
-        at = [At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;")]
+        at = [At(
+            value = "INVOKE",
+            target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+        )]
     )
     context(
         @Local(name = ["root"]) root: AdvancementNode,
@@ -366,29 +369,26 @@ abstract class FogAdvancementTab(@Origin val tab: AdvancementTab) {
     }
 
     @WrapMethod(method = ["extractIcon"])
-    fun extractFogRootHintItem(graphics: GuiGraphicsExtractor, xo: Int, yo: Int, op: Op<Unit>) {
-        if (!isFogRootHint) return op(graphics, xo, yo)
-        val iconX = xo + tab.type.getX(tab.index) + tab.type.iconOffsetX
-        val iconY = yo + tab.type.getY(tab.index) + tab.type.iconOffsetY
-        val centerX = iconX + HALF_ITEM_SIZE
-        val centerY = iconY + HALF_ITEM_SIZE
-        val screen = tab.screen
-        screen.extractBehindWindow(graphics) {
-            when (tab.type) {
-                LEFT -> graphics.drawHorizontalZebra(centerX, screen.windowLeft, centerY, xo, yo)
-                ABOVE -> graphics.drawVerticalZebra(centerX, centerY, screen.windowTop, xo, yo)
-                RIGHT -> graphics.drawHorizontalZebra(screen.windowRight - 1, centerX, centerY, xo, yo)
-                BELOW -> graphics.drawVerticalZebra(centerX, screen.windowBottom - 1, centerY, xo, yo)
-            }
+    fun extractFogRootHintItem(graphics: GuiGraphicsExtractor, windowLeft: Int, windowTop: Int, op: Op<Unit>) {
+        if (!isFogRootHint) return op(graphics, windowLeft, windowTop)
+        val itemX = windowLeft + tab.type.getX(tab.index) + tab.type.iconOffsetX
+        val itemY = windowTop + tab.type.getY(tab.index) + tab.type.iconOffsetY
+        val centerX = itemX + HALF_ITEM_SIZE
+        val centerY = itemY + HALF_ITEM_SIZE
+        when (tab.type) {
+            LEFT -> graphics.drawHorizontalZebra(centerX, windowLeft - 1, centerY, windowLeft, windowTop)
+            ABOVE -> graphics.drawVerticalZebra(centerX, centerY, windowTop - 1, windowLeft, windowTop)
+            RIGHT -> graphics.drawHorizontalZebra(tab.screen.windowRight, centerX, centerY, windowLeft, windowTop)
+            BELOW -> graphics.drawVerticalZebra(centerX, tab.screen.windowBottom, centerY, windowLeft, windowTop)
         }
         graphics.withItemTempAlpha(FOG_HINT_ALPHA) {
-            op(graphics, xo, yo)
+            op(graphics, windowLeft, windowTop)
         }
-        if (screen.activeSearchMode != null) return
+        if (tab.screen.activeSearchMode != null) return
         val mouseX = graphics.mouseX()
         val mouseY = graphics.mouseY()
         val itemSize = GuiRenderer.DEFAULT_ITEM_SIZE
-        if (mouseX in iconX..<(iconX + itemSize) && mouseY in iconY..<(iconY + itemSize)) {
+        if (mouseX in itemX..<(itemX + itemSize) && mouseY in itemY..<(itemY + itemSize)) {
             graphics.setTooltipForNextFrame(minecraft.font, NO_SPOILERS, mouseX, mouseY)
         }
     }
