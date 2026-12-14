@@ -14,7 +14,7 @@ import io.github.diskria.achievetodo.extensions.buildAdvancementHolder
 import io.github.diskria.achievetodo.extensions.rootDisplay
 import io.github.diskria.achievetodo.extensions.template
 import io.github.diskria.achievetodo.extensions.withFooterStyle
-import io.github.diskria.achievetodo.qol.BacapLang
+import io.github.diskria.achievetodo.BacapLang
 import io.github.diskria.achievetodo.qol.FlashAdvancementClickEvent
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
 import net.minecraft.advancements.Advancement
@@ -111,7 +111,7 @@ class AbilitiesTabGenerator(
                 .append(ability.description.copy().withStyle(color))
                 .append(CommonComponents.NEW_LINE)
                 .append(BacapLang.formatTab(AchieveToDoMod.NAME).withFooterStyle())
-                .append(FlashAdvancementClickEvent.clickableHint)
+                .append(FlashAdvancementClickEvent.clickableTip)
             val showTooltip = HoverEvent.ShowText(tooltipText)
             val flashAdvancement = requireNotNull(FlashAdvancementClickEvent.create(id))
             it.withHoverEvent(showTooltip).withClickEvent(flashAdvancement)

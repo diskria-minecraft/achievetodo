@@ -17,7 +17,46 @@ import net.minecraft.resources.Identifier
 @KMixin<AdvancementTab>(Side.Client)
 abstract class BacapTabsLayout {
     companion object {
+        val MAIN_TAB_ID = bacapId("bacap")
+
+        private val FIXED_TAB_LAYOUT = mapOf(
+            ABOVE to listOf(
+                MAIN_TAB_ID,
+                bacapId("mining"),
+                bacapId("building"),
+                bacapId("farming"),
+                vanillaId("husbandry"),
+                bacapId("monsters"),
+                bacapId("weaponry"),
+                bacapId("biomes"),
+            ),
+            BELOW to listOf(
+                vanillaId("adventure"),
+                bacapId("redstone"),
+                bacapId("enchanting"),
+                bacapId("statistics"),
+                vanillaId("nether"),
+                bacapId("potion"),
+                vanillaId("end"),
+                bacapId("challenges"),
+            ),
+            LEFT to listOf(
+                AbilitiesTabGenerator.TAB_ID,
+            ),
+        )
+
         private var dynamicOffset = 0
+
+        private fun vanillaId(pathPrefix: String, pathSuffix: String = "/root") =
+            Identifier.withDefaultNamespace(pathPrefix + pathSuffix)
+
+        private fun bacapId(pathPrefix: String, pathSuffix: String = "/root") =
+            Identifier.fromNamespaceAndPath("blazeandcave", pathPrefix + pathSuffix)
+
+        private val FIXED_TOTAL = FIXED_TAB_LAYOUT.values.sumOf { it.size }
+
+        private val AdvancementTabType.globalStartIndex: Int
+            get() = AdvancementTabType.entries.takeWhile { it != this }.sumOf { it.max }
 
         @WrapMethod(method = ["create"])
         fun applyFixedLayout(
@@ -50,42 +89,3 @@ abstract class BacapTabsLayout {
         }
     }
 }
-
-val BACAP_TAB_ID = bacapId("bacap")
-
-private val FIXED_TAB_LAYOUT = mapOf(
-    ABOVE to listOf(
-        BACAP_TAB_ID,
-        bacapId("mining"),
-        bacapId("building"),
-        bacapId("farming"),
-        vanillaId("husbandry"),
-        bacapId("monsters"),
-        bacapId("weaponry"),
-        bacapId("biomes"),
-    ),
-    BELOW to listOf(
-        vanillaId("adventure"),
-        bacapId("redstone"),
-        bacapId("enchanting"),
-        bacapId("statistics"),
-        vanillaId("nether"),
-        bacapId("potion"),
-        vanillaId("end"),
-        bacapId("challenges"),
-    ),
-    LEFT to listOf(
-        AbilitiesTabGenerator.TAB_ID,
-    ),
-)
-
-private fun vanillaId(pathPrefix: String, pathSuffix: String = "/root") =
-    Identifier.withDefaultNamespace(pathPrefix + pathSuffix)
-
-private fun bacapId(pathPrefix: String, pathSuffix: String = "/root") =
-    Identifier.fromNamespaceAndPath("blazeandcave", pathPrefix + pathSuffix)
-
-private val FIXED_TOTAL = FIXED_TAB_LAYOUT.values.sumOf { it.size }
-
-private val AdvancementTabType.globalStartIndex: Int
-    get() = AdvancementTabType.entries.takeWhile { it != this }.sumOf { it.max }

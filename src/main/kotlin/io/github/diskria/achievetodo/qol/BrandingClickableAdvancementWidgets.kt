@@ -17,7 +17,7 @@ abstract class BrandingClickableAdvancementWidgets(@Origin val screen: Advanceme
     @Extension
     fun resolveOpenLinkClickListener(node: AdvancementNode): AdvancementClickListener? {
         val uri = when (node.holder().id) {
-            BACAP_TAB_ID -> BACAP_ON_MODRINTH_PAGE
+            BacapTabsLayout.MAIN_TAB_ID -> BACAP_ON_MODRINTH_PAGE
             AbilitiesTabGenerator.TAB_ID -> AchieveToDoMod.MODRINTH_PAGE
             else -> return null
         }

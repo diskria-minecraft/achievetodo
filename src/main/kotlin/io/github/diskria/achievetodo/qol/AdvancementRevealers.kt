@@ -53,7 +53,7 @@ abstract class AdvancementsRevealer {
             val display = node.visibleDisplay
             val tabId = rootNode.holder().id
             return when {
-                tabId == BACAP_TAB_ID || tabId == AbilitiesTabGenerator.TAB_ID -> true
+                tabId == BacapTabsLayout.MAIN_TAB_ID || tabId == AbilitiesTabGenerator.TAB_ID -> true
                 node.holder().id.toString() == "blazeandcave:technical/you_are_a_big_cheater" -> op(isDone, rootNode)
                 display == null || display.hidden -> false
                 revealMode == -1 -> rootNode.hasAnyDone { op(isDone, it) }

@@ -10,8 +10,6 @@ object ModLang {
     val installedSuiteComponentsTitle = translatable("achievetodo.suite.installed")
     val abilitiesTabRootDescription = translatable("achievetodo.description")
 
-    val clickToView = translatable("advancements_explorer.chat.click_to_view")
-
     fun advancementsNotFound(searchQuery: Any) = translatable("advancements_explorer.nothing_found", searchQuery)
 
     fun formatSuitePackDescription(supports: Any) = translatable("achievetodo.suite.description", supports)

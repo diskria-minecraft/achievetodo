@@ -3,7 +3,7 @@ package io.github.diskria.achievetodo.qol
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Cancellable
 import com.llamalad7.mixinextras.sugar.Local
-import io.github.diskria.achievetodo.ModLang
+import io.github.diskria.achievetodo.BacapLang
 import io.github.diskria.achievetodo.extensions.*
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.Side
@@ -27,9 +27,9 @@ object FlashAdvancementClickEvent {
 
     val CUSTOM_ID = Identifier.fromNamespaceAndPath("advancements_explorer", "action/flash_advancement")
 
-    val clickableHint = Component.empty()
+    val clickableTip = Component.empty()
         .append(CommonComponents.NEW_LINE)
-        .append("-> (").append(ModLang.clickToView).append(")")
+        .append("-> (").append(BacapLang.clickToView).append(")")
         .withFooterStyle()
 
     fun create(advancementId: Identifier): ClickEvent.Custom? =

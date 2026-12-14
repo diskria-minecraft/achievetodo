@@ -10,8 +10,10 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorType
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.AchieveToDoMod
+import io.github.diskria.achievetodo.datagen.AbilitiesTabGenerator
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.advancementId
+import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
@@ -102,11 +104,18 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
     }
 
     @WrapOperation(
-        method = ["onAdvancementsUpdated"],
+        method = ["init", "onAdvancementsUpdated"],
         at = [At(value = "INVOKE:LAST", target = "Ljava/util/Iterator;next()Ljava/lang/Object;")]
     )
     fun pickFirstTabOnFallback(iterator: Iterator<AdvancementTab>, op: Op<Any>): Any =
-        iterator.asSequence().minWith(compareBy({ it.type.ordinal }, { it.index }))
+        tabs.values.firstOrNull { it.id == lastSelectedTabId }
+            ?: iterator.asSequence().minWith(compareBy({ it.type.ordinal }, { it.index }))
+
+    @WrapMethod(method = ["onSelectedTabChanged"])
+    fun rememberSelectedTab(selectedTab: AdvancementHolder?, op: Op<Unit>) {
+        op(selectedTab)
+        selectedTab?.let { lastSelectedTabId = it.id }
+    }
 
     @WrapMethod(method = ["extractRenderState"])
     fun extractPixelPerfectCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
@@ -129,6 +138,10 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
 
     @KShadow(PRIVATE, FINAL)
     abstract val advancements: ClientAdvancements
+
+    companion object {
+        private var lastSelectedTabId = AbilitiesTabGenerator.TAB_ID
+    }
 }
 
 @KMixin<AdvancementTab>(Side.Client)

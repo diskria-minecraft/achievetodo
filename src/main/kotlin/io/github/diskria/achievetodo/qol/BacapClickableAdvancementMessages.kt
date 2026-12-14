@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.sugar.Local
 import com.mojang.brigadier.context.CommandContext
+import io.github.diskria.achievetodo.BacapLang
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.extensions.withFooterStyle
@@ -116,7 +117,7 @@ abstract class AdvancementDoneMessageCustomizer {
                     ?: return original
                 return original.copy().withStyle {
                     val showTooltip = HoverEvent.ShowText(
-                        BacapLang.formatTab(tabName).withFooterStyle().append(FlashAdvancementClickEvent.clickableHint)
+                        BacapLang.formatTab(tabName).withFooterStyle().append(FlashAdvancementClickEvent.clickableTip)
                     )
                     it.withHoverEvent(showTooltip).withClickEvent(flashAdvancement)
                 }
@@ -130,7 +131,7 @@ abstract class AdvancementDoneMessageCustomizer {
                 if (style.clickEvent != null) return@run style
                 val originalText = (style.hoverEvent as? HoverEvent.ShowText)?.value ?: return@run style
                 val showTooltip = HoverEvent.ShowText(
-                    originalText.copy().append(FlashAdvancementClickEvent.clickableHint)
+                    originalText.copy().append(FlashAdvancementClickEvent.clickableTip)
                 )
                 style.withHoverEvent(showTooltip).withClickEvent(clickEvent)
             }

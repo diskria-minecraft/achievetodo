@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.qol
+package io.github.diskria.achievetodo
 
 import net.minecraft.network.chat.Component.translatable
 
@@ -13,6 +13,7 @@ object BacapLang {
     val firstAdvancementsInTeamCount = translatable("First Advancements in Team Count")
     val advancementPoints = translatable("Advancement Points")
     val teamAdvancementPoints = translatable("Team Advancement Points")
+    val clickToView = translatable("Click to view")
 
     fun formatTab(name: String) = translatable($$"%1$s tab", name)
 }

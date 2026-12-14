@@ -1,5 +1,6 @@
 package io.github.diskria.achievetodo.qol
 
+import io.github.diskria.achievetodo.BacapLang
 import io.github.diskria.achievetodo.VanillaLang
 import net.minecraft.ChatFormatting.*
 import net.minecraft.network.chat.Component
