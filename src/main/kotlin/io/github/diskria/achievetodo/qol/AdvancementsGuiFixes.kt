@@ -41,6 +41,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
+private var lastSelectedTabId = AbilitiesTabGenerator.TAB_ID
+private val savedScrolls = mutableMapOf<Identifier, Pair<Double?, Double?>>()
+
 @KMixin<AdvancementsScreen>(Side.Client)
 abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsScreen) {
 
@@ -58,6 +61,7 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
     fun saveStateOnRemove(op: Op<Unit>) {
         lastFocused = screen.focused
         isRemoved = true
+        tabs.values.forEach { it.saveScroll() }
         op()
     }
 
@@ -138,10 +142,6 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
 
     @KShadow(PRIVATE, FINAL)
     abstract val advancements: ClientAdvancements
-
-    companion object {
-        private var lastSelectedTabId = AbilitiesTabGenerator.TAB_ID
-    }
 }
 
 @KMixin<AdvancementTab>(Side.Client)
@@ -154,6 +154,18 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
     private var lastTreeWidth = -1
     private var lastTreeHeight = -1
     private var wasHoveredId: Identifier? = null
+
+    @Extension
+    fun saveScroll() {
+        if (!centered) return
+        val x = scrollX.takeIf { tab.canScrollHorizontally() }
+        val y = scrollY.takeIf { tab.canScrollVertically() }
+        if (x != null || y != null) {
+            savedScrolls[tab.id] = x to y
+        } else {
+            savedScrolls.remove(tab.id)
+        }
+    }
 
     @Extension
     fun clampScroll() {
@@ -197,7 +209,14 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
 
     @WrapMethod(method = ["centerIfNeeded"])
     fun restoreTabState(op: Op<Unit>) {
+        val wasCentered = centered
         op()
+        if (!wasCentered && centered) {
+            savedScrolls[tab.id]?.let { (savedX, savedY) ->
+                if (savedX != null && tab.canScrollHorizontally()) scrollX = savedX
+                if (savedY != null && tab.canScrollVertically()) scrollY = savedY
+            }
+        }
         wasHoveredId?.let { id ->
             wasHoveredId = null
             hovered = tab.getWidget(id)
