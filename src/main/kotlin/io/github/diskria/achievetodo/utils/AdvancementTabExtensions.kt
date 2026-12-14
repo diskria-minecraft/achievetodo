@@ -28,8 +28,13 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
 
     @Extension
     fun resetHovered() {
-        hoveredInternal = null
-        fadeInternal = 0f
+        hovered = null
+        fade = 0f
+    }
+
+    @Extension
+    fun markCentered() {
+        centered = true
     }
 
     @Extension
@@ -69,8 +74,16 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
     @KShadow(PRIVATE)
     abstract var scrollX: Double
 
+    @MappingName("scrollY")
     @KShadow(PRIVATE)
-    abstract var scrollY: Double
+    abstract var scrollYInternal: Double
+
+    @Extension
+    var scrollY: Double
+        get() = scrollYInternal
+        set(value) {
+            scrollYInternal = value
+        }
 
     @KShadow(PRIVATE)
     abstract var minX: Int
@@ -89,7 +102,11 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
     abstract var fadeInternal: Float
 
     @Extension
-    val fade: Float get() = fadeInternal
+    var fade: Float
+        get() = fadeInternal
+        set(value) {
+            fadeInternal = value
+        }
 
     @KShadow(PRIVATE)
     abstract var centered: Boolean
@@ -99,7 +116,11 @@ abstract class AdvancementTabExtensions(@Origin val tab: AdvancementTab) {
     abstract var hoveredInternal: AdvancementWidget?
 
     @Extension
-    val hovered: AdvancementWidget? get() = hoveredInternal
+    var hovered: AdvancementWidget?
+        get() = hoveredInternal
+        set(value) {
+            hoveredInternal = value
+        }
 
     @MappingName("scroll")
     @KShadow(PUBLIC)

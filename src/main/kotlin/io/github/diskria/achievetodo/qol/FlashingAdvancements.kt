@@ -7,7 +7,8 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation
 import com.llamalad7.mixinextras.sugar.Local
 import io.github.diskria.achievetodo.extensions.Op
-import io.github.diskria.achievetodo.extensions.id
+import io.github.diskria.achievetodo.extensions.advancementId
+import io.github.diskria.achievetodo.extensions.getNode
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.utils.getWidget
@@ -40,7 +41,7 @@ abstract class FlashingAdvancementsScreen(@Origin val screen: AdvancementsScreen
     @Extension
     fun startFlashing(id: Identifier, mode: AdvancementFlashingMode): Boolean {
         stopFlashing()
-        val targetTab = advancements.tree()[id]?.root()?.holder() ?: return false
+        val targetTab = advancements.getNode(id)?.root()?.holder() ?: return false
         val targetWidget = tabs[targetTab]?.getWidget(id) ?: return false
         advancements.setSelectedTab(targetTab, true)
         flashingTicks = mode.totalTicks
@@ -108,22 +109,21 @@ abstract class FlashingAdvancementsScreen(@Origin val screen: AdvancementsScreen
         val mode = oldWidget?.activeFlashingMode
         val blinkPose = oldWidget?.isFlashingInBlinkPose ?: false
         op()
-        if (oldWidget != null && mode != null && flashingTicks > 0) {
-            val flashingId = oldWidget.id
-            val targetTab = advancements.tree()[flashingId]?.root()?.holder()
-            val newWidget = targetTab?.let { tabs[it]?.getWidget(flashingId) }
-            if (newWidget != null) {
-                if (selectedTab?.rootAdvancement != targetTab) {
-                    advancements.setSelectedTab(targetTab, true)
-                    selectedTab = tabs[targetTab]
-                }
-                flashingWidget = newWidget.apply {
-                    activeFlashingMode = mode
-                    isFlashingInBlinkPose = blinkPose
-                }
-            } else {
-                stopFlashing()
-            }
+        if (oldWidget == null || mode == null || flashingTicks <= 0) return
+        val flashingId = oldWidget.advancementId
+        val targetTab = advancements.getNode(flashingId)?.root()?.holder()
+        val newWidget = targetTab?.let { tabs[it]?.getWidget(flashingId) }
+        if (newWidget == null) {
+            stopFlashing()
+            return
+        }
+        if (selectedTab?.rootAdvancement != targetTab) {
+            advancements.setSelectedTab(targetTab, true)
+            selectedTab = tabs[targetTab]
+        }
+        flashingWidget = newWidget.apply {
+            activeFlashingMode = mode
+            isFlashingInBlinkPose = blinkPose
         }
     }
 
@@ -151,7 +151,7 @@ abstract class FlashingAdvancementTab {
     )
     fun AdvancementTab.waitFlashingHovered(original: Boolean): Boolean {
         val flashingId = screen.flashingWidget?.advancement?.id ?: return original
-        if (widget.id != flashingId) return false
+        if (widget.advancementId != flashingId) return false
         if (original) screen.stopFlashing()
         return original
     }

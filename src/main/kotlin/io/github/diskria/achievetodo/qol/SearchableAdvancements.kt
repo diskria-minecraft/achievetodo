@@ -612,6 +612,7 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
 
     private var gridColumns = 0
     private var gridHorizontalMargin = 0
+    private var lastQuery = ""
 
     @Extension
     fun resolveGridSearchResultClickListener(tab: AdvancementTab): AdvancementClickListener? {
@@ -628,6 +629,9 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
 
     @Extension
     fun searchInGridMode(query: String) {
+        val isQueryChanged = query != lastQuery
+        lastQuery = query
+
         searchResults.clear()
         if (query.isEmpty()) {
             virtualTab.resetContents()
@@ -646,21 +650,24 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
                 }
                 .thenBy { (id) -> id }
         )
-        updateGrid()
+        updateGrid(resetScrollY = isQueryChanged)
     }
 
     @WrapMethod(method = ["extractRenderState"])
     fun updateGridBounds(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         if (screen.activeSearchMode == AdvancementsSearchMode.GRID) {
             val treeWidth = screen.treeWidth
-            val columnsCount = treeWidth / Widget.FRAME_SIZE
-            val rowWidth = Widget.FRAME_SIZE * columnsCount
+            val maxFrameSize = Widget.FRAME_SIZE + 2
+            val columnsCount = treeWidth / maxFrameSize
+            val rowWidth = maxFrameSize * columnsCount
             val offsetX = (treeWidth - rowWidth - Widget.TitleBox.CAP_WIDTH) / 2
             if (gridColumns != columnsCount || gridHorizontalMargin != offsetX) {
                 gridColumns = columnsCount
                 gridHorizontalMargin = offsetX
                 updateGrid()
             }
+            virtualTab.clampScroll()
+            virtualTab.setScroll(gridHorizontalMargin.toDouble(), virtualTab.scrollY)
         }
         op(graphics)
     }
@@ -687,11 +694,15 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
         else -> virtualTab
     }
 
-    private fun updateGrid() {
+    private fun updateGrid(resetScrollY: Boolean = false) {
+        val prevScrollY = virtualTab.scrollY
+        val prevHoveredId = virtualTab.hovered?.advancementId
+        val prevFade = virtualTab.fade
         virtualTab.resetContents()
         if (searchResults.isEmpty()) return
-        virtualTab.setScroll(gridHorizontalMargin.toDouble(), Tree.PADDING.toDouble())
-//        virtualTab.markCentered()
+        val targetScrollY = if (resetScrollY) Tree.PADDING.toDouble() else prevScrollY
+        virtualTab.setScroll(gridHorizontalMargin.toDouble(), targetScrollY)
+        virtualTab.markCentered()
         var parentNode = virtualTabRoot
         var x = 0
         var y = 0
@@ -715,13 +726,19 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
                 x++
             }
         }
+        virtualTab.clampScroll()
+        virtualTab.setScroll(gridHorizontalMargin.toDouble(), virtualTab.scrollY)
+        if (prevHoveredId != null) {
+            val restoredWidget = virtualTab.getWidget(prevHoveredId)
+            if (restoredWidget != null) {
+                virtualTab.hovered = restoredWidget
+                virtualTab.fade = prevFade
+            }
+        }
     }
 
     @KShadow(PRIVATE, FINAL)
     abstract val advancements: ClientAdvancements
-
-    @KShadow(PRIVATE)
-    abstract val selectedTab: AdvancementTab?
 
     companion object {
         private val TYPE_ORDER = listOf(AdvancementType.TASK, AdvancementType.GOAL, AdvancementType.CHALLENGE)
@@ -831,7 +848,7 @@ abstract class AdvancementsSearchTreeModeWidget(@Origin val widget: AdvancementW
     val isGoldenPath: Boolean
         get() {
             val tab = widget.tab ?: return false
-            return tab.screen.leadsToTreeSearchResult(tab.id, widget.id)
+            return tab.screen.leadsToTreeSearchResult(tab.id, widget.advancementId)
         }
 
     private val isSearchResult: Boolean
@@ -841,7 +858,7 @@ abstract class AdvancementsSearchTreeModeWidget(@Origin val widget: AdvancementW
         get() {
             if (!isSearchResult) return false
             val tab = widget.tab ?: return false
-            return !tab.screen.isTreeSearchResult(tab.id, widget.id)
+            return !tab.screen.isTreeSearchResult(tab.id, widget.advancementId)
         }
 
     @WrapWithCondition(
@@ -1191,10 +1208,10 @@ private fun ClientAdvancements.searchCandidates(): Sequence<AdvancementSearchCan
     tree().nodes().asSequence().mapNotNull { node ->
         val display = node.visibleDisplay ?: return@mapNotNull null
         if (node.isAbility) return@mapNotNull null
-        val id = node.holder().id
-        val progress = getProgressFor(id) ?: return@mapNotNull null
+        val advancementId = node.holder().id
+        val progress = getProgressFor(advancementId) ?: return@mapNotNull null
         if (display.hidden && !progress.isDone) return@mapNotNull null
-        AdvancementSearchCandidate(id, node, display, progress)
+        AdvancementSearchCandidate(advancementId, node, display, progress)
     }
 
 private data class AdvancementSearchCandidate(

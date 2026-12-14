@@ -56,8 +56,8 @@ fun AdvancementTab.addWidget(node: AdvancementNode, block: AdvancementWidget.() 
 fun AdvancementNode.child(holder: AdvancementHolder, block: AdvancementNode.() -> Unit = {}): AdvancementNode =
     AdvancementNode(holder, this).apply(block)
 
-fun ClientAdvancements.getProgressFor(id: Identifier): AdvancementProgress? =
-    this[id]?.let { progress()[it] }
+fun ClientAdvancements.getNode(advancementId: Identifier): AdvancementNode? = tree()[advancementId]
+fun ClientAdvancements.getProgressFor(id: Identifier): AdvancementProgress? = this[id]?.let { progress()[it] }
 
 val AdvancementTab.id get() = rootAdvancement.id
-val AdvancementWidget.id get() = advancement.id
+val AdvancementWidget.advancementId get() = advancement.id

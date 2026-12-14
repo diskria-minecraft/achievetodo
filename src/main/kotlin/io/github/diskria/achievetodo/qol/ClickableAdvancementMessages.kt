@@ -27,7 +27,8 @@ object FlashAdvancementClickEvent {
 
     val CUSTOM_ID = Identifier.fromNamespaceAndPath("advancements_explorer", "action/flash_advancement")
 
-    val clickableHint = Component.empty().append(CommonComponents.NEW_LINE)
+    val clickableHint = Component.empty()
+        .append(CommonComponents.NEW_LINE)
         .append("-> (").append(ModLang.clickToView).append(")")
         .withFooterStyle()
 

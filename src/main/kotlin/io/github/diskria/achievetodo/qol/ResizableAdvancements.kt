@@ -162,14 +162,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         val bottomEdge = windowBottom + bottomTabsHeight + clearance
         val windowBounds = ScreenRectangle(leftEdge, topEdge, rightEdge - leftEdge, bottomEdge - topEdge)
         layout.visitWidgets { it.isVisible = !it.rectangle.intersects(windowBounds) }
-        tabs.values.forEach { it.centerIfNeeded() }
-    }
-
-    @WrapMethod(method = ["removed()V"])
-    fun saveSizeOnClose(op: Op<Unit>) {
-        savedWidthRatio = widthRatio
-        savedHeightRatio = heightRatio
-        op()
+        tabs.values.forEach { it.clampScroll() }
     }
 
     @WrapOperation(
@@ -199,25 +192,6 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         )
         extractResizeGrip(graphics, graphics.mouseX(), graphics.mouseY())
     }
-
-    private fun extractResizeGrip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        val isHoveringOrDragging = isDraggingResize || isOverResizeCorner(mouseX, mouseY)
-        val topPixel = if (isHoveringOrDragging) ReusablePixel.HIGHLIGHT else ReusablePixel.SHADOW
-        val bottomPixel = if (isHoveringOrDragging) ReusablePixel.SHADOW else ReusablePixel.HIGHLIGHT
-        val cx = windowRight - Window.BEVEL_SIZE - 3
-        val cy = windowBottom - Window.BEVEL_SIZE - 3
-        (0..2).forEach { shift ->
-            val px = cx - shift
-            val py = cy - (2 - shift)
-            topPixel.draw(graphics, px, py)
-            bottomPixel.draw(graphics, px + 1, py + 1)
-        }
-        if (isHoveringOrDragging) {
-            graphics.requestCursor(RESIZE_NWSE)
-        }
-    }
-
-    private fun isOverResizeCorner(x: Int, y: Int) = x in treeRight..<windowRight && y in treeBottom..<windowBottom
 
     @ModifyExpressionValue(
         method = [
@@ -261,10 +235,36 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
     )
     fun modifyTreeCenterY(original: Int) = treeHeight / 2
 
+    @WrapMethod(method = ["removed"])
+    fun saveSizeOnClose(op: Op<Unit>) {
+        savedWidthRatio = widthRatio
+        savedHeightRatio = heightRatio
+        op()
+    }
+
     private fun maxWindowDimension(screenSize: Int, protrusion: Int, minDimension: Int): Int {
         val available = screenSize - (protrusion + FULLSCREEN_PADDING) * 2
         return available.toEven().coerceAtLeast(minDimension)
     }
+
+    private fun extractResizeGrip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+        val isHoveringOrDragging = isDraggingResize || isOverResizeCorner(mouseX, mouseY)
+        val topPixel = if (isHoveringOrDragging) ReusablePixel.HIGHLIGHT else ReusablePixel.SHADOW
+        val bottomPixel = if (isHoveringOrDragging) ReusablePixel.SHADOW else ReusablePixel.HIGHLIGHT
+        val cx = windowRight - Window.BEVEL_SIZE - 3
+        val cy = windowBottom - Window.BEVEL_SIZE - 3
+        (0..2).forEach { shift ->
+            val px = cx - shift
+            val py = cy - (2 - shift)
+            topPixel.draw(graphics, px, py)
+            bottomPixel.draw(graphics, px + 1, py + 1)
+        }
+        if (isHoveringOrDragging) {
+            graphics.requestCursor(RESIZE_NWSE)
+        }
+    }
+
+    private fun isOverResizeCorner(x: Int, y: Int) = x in treeRight..<windowRight && y in treeBottom..<windowBottom
 
     @KShadow(PRIVATE, FINAL)
     abstract val layout: HeaderAndFooterLayout
@@ -377,17 +377,17 @@ abstract class ResizableAdvancementTab {
 @KMixin<AdvancementTabType>(Side.Client)
 abstract class ResizableAdvancementTabType {
 
-    private val advancementsScreen get() = Minecraft.getInstance().gui.screen() as? AdvancementsScreen
+    private val screen get() = Minecraft.getInstance().gui.screen() as? AdvancementsScreen
 
     @ModifyExpressionValue(
         method = ["getX(I)I"],
         at = [At(value = "CONSTANT", args = ["intValue=${Window.WIDTH - Tab.OVERLAP}"])]
     )
-    fun modifyRightX(original: Int) = advancementsScreen?.let { it.windowWidth - Tab.OVERLAP } ?: original
+    fun modifyRightX(original: Int) = screen?.let { it.windowWidth - Tab.OVERLAP } ?: original
 
     @ModifyExpressionValue(
         method = ["getY(I)I"],
         at = [At(value = "CONSTANT", args = ["intValue=${Window.HEIGHT - Tab.OVERLAP}"])]
     )
-    fun modifyBelowY(original: Int) = advancementsScreen?.let { it.windowHeight - Tab.OVERLAP } ?: original
+    fun modifyBelowY(original: Int) = screen?.let { it.windowHeight - Tab.OVERLAP } ?: original
 }

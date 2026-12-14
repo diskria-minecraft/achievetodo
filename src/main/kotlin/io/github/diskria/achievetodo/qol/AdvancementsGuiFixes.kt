@@ -11,17 +11,12 @@ import com.mojang.blaze3d.platform.cursor.CursorType
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.extensions.Op
-import io.github.diskria.achievetodo.extensions.id
+import io.github.diskria.achievetodo.extensions.advancementId
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tab
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Tree
 import io.github.diskria.achievetodo.qol.AdvancementsScreenTexture.Widget
-import io.github.diskria.achievetodo.utils.fade
-import io.github.diskria.achievetodo.utils.getWidget
-import io.github.diskria.achievetodo.utils.hovered
-import io.github.diskria.achievetodo.utils.minecraft
-import io.github.diskria.achievetodo.utils.resetHovered
-import io.github.diskria.achievetodo.utils.screen
+import io.github.diskria.achievetodo.utils.*
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.Minecraft
@@ -76,7 +71,7 @@ abstract class AdvancementsScreenFixes {
         iterator.asSequence().minWith(compareBy({ it.type.ordinal }, { it.index }))
 
     @WrapMethod(method = ["extractRenderState"])
-    fun debugAltPixelCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
+    fun extractPixelPerfectCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
         op(graphics)
         if (!AchieveToDoMod.DEBUG) return
         if (!InputConstants.isKeyDown(InputConstants.KEY_F24)) return
@@ -98,20 +93,16 @@ abstract class AdvancementsScreenFixes {
 @KMixin<AdvancementTab>(Side.Client)
 abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
 
-    private var lastTreeWidth: Int = -1
-    private var lastTreeHeight: Int = -1
-    private var pendingHoveredId: Identifier? = null
+    private var initialMinX = 0
+    private var initialMaxX = 0
+    private var initialMinY = 0
+    private var initialMaxY = 0
+    private var lastTreeWidth = -1
+    private var lastTreeHeight = -1
+    private var wasHoveredId: Identifier? = null
 
-    @WrapMethod(method = ["centerIfNeeded"])
-    fun fixScrollOutOfBounds(op: Op<Unit>) {
-        op()
-        pendingHoveredId?.let { targetId ->
-            pendingHoveredId = null
-            hovered = tab.getWidget(targetId)
-            if (hovered == null) {
-                tab.resetHovered()
-            }
-        }
+    @Extension
+    fun clampScroll() {
         if (!centered || minX > maxX || minY > maxY) return
         val treeWidth = tab.screen.treeWidth
         val treeHeight = tab.screen.treeHeight
@@ -131,11 +122,6 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         scrollY = scrollY.coerceIn(minLimitY, maxLimitY)
     }
 
-    private var initialMinX = 0
-    private var initialMaxX = 0
-    private var initialMinY = 0
-    private var initialMaxY = 0
-
     @Inject(method = ["<init>"], at = [At("RETURN")])
     fun captureInitialBounds(ci: CallbackInfo) {
         initialMinX = minX
@@ -145,14 +131,27 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
     }
 
     @WrapMethod(method = ["copyPosition"])
-    fun restoreStateOnCopy(source: AdvancementTab, op: Operation<Unit>) {
+    fun saveTabState(source: AdvancementTab, op: Operation<Unit>) {
         op(source)
         minX = initialMinX
         maxX = initialMaxX
         minY = initialMinY
         maxY = initialMaxY
         fade = source.fade
-        pendingHoveredId = source.hovered?.id
+        wasHoveredId = source.hovered?.advancementId
+    }
+
+    @WrapMethod(method = ["centerIfNeeded"])
+    fun restoreTabState(op: Op<Unit>) {
+        op()
+        wasHoveredId?.let { id ->
+            wasHoveredId = null
+            hovered = tab.getWidget(id)
+            if (hovered == null) {
+                tab.resetHovered()
+            }
+        }
+        clampScroll()
     }
 
     @WrapOperation(
@@ -212,10 +211,10 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;requestCursor(Lcom/mojang/blaze3d/platform/cursor/CursorType;)V"
         )]
     )
-    fun fixVanillaPointerCheckDRY(graphics: GuiGraphicsExtractor, cursor: CursorType) = false
+    fun disableOverTabCheckDuplicate(graphics: GuiGraphicsExtractor, cursor: CursorType) = false
 
     @WrapMethod(method = ["extractTab"])
-    fun reusePointerCheck(
+    fun reuseExistingOverTabCheck(
         graphics: GuiGraphicsExtractor,
         xo: Int, yo: Int,
         selected: Boolean,
@@ -223,11 +222,11 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
     ) {
         op(graphics, xo, yo, selected)
         if (selected) return
-        val hovered = tab.isMouseOver(
+        val isOverTab = tab.isMouseOver(
             tab.screen.windowLeft, tab.screen.windowTop,
             graphics.mouseX().toDouble(), graphics.mouseY().toDouble(),
         )
-        if (hovered) {
+        if (isOverTab) {
             graphics.requestCursor(CursorTypes.POINTING_HAND)
         }
     }
@@ -266,7 +265,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
 @KMixin<AdvancementTabType>(Side.Client)
 abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabType) {
 
-    private val advancementsScreen get() = Minecraft.getInstance().gui.screen() as? AdvancementsScreen
+    private val screen get() = Minecraft.getInstance().gui.screen() as? AdvancementsScreen
 
     private val overlapOffset by lazy {
         when (type) {
@@ -284,7 +283,7 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
         mouseX: Double, mouseY: Double,
         op: Op<Boolean>
     ): Boolean {
-        val screen = advancementsScreen ?: return op(xo, xy, index, mouseX, mouseY)
+        val screen = screen ?: return op(xo, xy, index, mouseX, mouseY)
         val isOutsideWindow = when (type) {
             LEFT -> mouseX < screen.windowLeft
             ABOVE -> mouseY < screen.windowTop
@@ -318,7 +317,7 @@ abstract class AdvancementTabTypeFixes(@Origin private val type: AdvancementTabT
         width: Int, height: Int,
         op: Op<Unit>
     ) {
-        val screen = advancementsScreen
+        val screen = screen
         val finalTexture = if (screen?.isResized == true) {
             val isVertical = type.isVertical
             val tabStart = if (isVertical) x else y

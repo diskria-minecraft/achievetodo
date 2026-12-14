@@ -4,7 +4,8 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.diskria.achievetodo.extensions.Op
-import io.github.diskria.achievetodo.extensions.id
+import io.github.diskria.achievetodo.extensions.advancementId
+import io.github.diskria.achievetodo.extensions.getNode
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.utils.getWidget
 import io.github.diskria.achievetodo.utils.hovered
@@ -36,7 +37,7 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     fun onWidgetHovered(tab: AdvancementTab, widget: AdvancementWidget) {
         if (hoveredInTab === tab && hoveredWidget === widget) return
         val listener = with(screen) {
-            val node = advancements.tree()[widget.advancement] ?: return@with null
+            val node = advancements.getNode(widget.advancementId) ?: return@with null
             resolveGridSearchResultClickListener(tab) ?: resolveOpenCriteriaClickListener(node)
         }
         if (listener != null) {
@@ -68,8 +69,8 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     fun switchHoveredToClicked(event: MouseButtonEvent, doubleClick: Boolean, op: Op<Boolean>): Boolean {
         if (hoveredWidget != null && event.isClickButton) {
             clickedWidget = hoveredWidget
-            clickStartX = event.x()
-            clickStartY = event.y()
+            clickStartX = event.x
+            clickStartY = event.y
         }
         return op(event, doubleClick)
     }
@@ -85,7 +86,7 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
         if (clickedWidget != null) {
             val distX = event.x - clickStartX
             val distY = event.y - clickStartY
-            if (distX * distX + distY * distY > 16.0) {
+            if (distX * distX + distY * distY > DRAG_THRESHOLD_SQ) {
                 clickedWidget = null
             }
         }
@@ -99,34 +100,38 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             val clicked = clickedWidget
             val listener = onClickListener
             if (hovered != null && clicked != null && listener != null && clicked === hovered) {
-                listener(clicked.id)
+                listener(clicked.advancementId)
             }
             resetWidgetClick()
         }
         return op(event)
     }
 
+    @WrapMethod(method = ["onAdvancementsUpdated"])
+    fun restoreClickOnAdvancementsUpdate(op: Op<Unit>) {
+        val oldTab = hoveredInTab
+        val oldHoveredId = hoveredWidget?.advancementId
+        val oldClickedId = clickedWidget?.advancementId
+        resetWidgetClick()
+        op()
+        if (oldTab == null || oldHoveredId == null) return
+        val newTab = if (oldTab.isGridSearchResults) {
+            oldTab
+        } else {
+            val node = advancements.getNode(oldHoveredId) ?: return
+            tabs[node.root().holder()] ?: return
+        }
+        val newWidget = newTab.getWidget(oldHoveredId) ?: return
+        onWidgetHovered(newTab, newWidget)
+        if (oldClickedId == oldHoveredId) {
+            clickedWidget = newWidget
+        }
+    }
+
     @WrapMethod(method = ["removed"])
     fun resetOnClose(op: Op<Unit>) {
         resetWidgetClick()
         op()
-    }
-
-    @WrapMethod(method = ["onAdvancementsUpdated"])
-    fun restoreClickOnAdvancementsUpdate(op: Op<Unit>) {
-        val hoveredId = hoveredWidget?.id
-        val clickedId = clickedWidget?.id
-        resetWidgetClick()
-        op()
-        if (hoveredId != null) {
-            val node = advancements.tree()[hoveredId] ?: return
-            val tab = tabs[node.root().holder()] ?: return
-            val newWidget = tab.getWidget(hoveredId) ?: return
-            onWidgetHovered(tab, newWidget)
-            if (clickedId == hoveredId) {
-                clickedWidget = newWidget
-            }
-        }
     }
 
     @KShadow(PRIVATE, FINAL)
@@ -156,3 +161,4 @@ abstract class ClickableAdvancementTab {
 }
 
 private val MouseButtonEvent.isClickButton get() = button() == InputConstants.MOUSE_BUTTON_LEFT
+private const val DRAG_THRESHOLD_SQ = 4.0 * 4.0

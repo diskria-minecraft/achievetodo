@@ -409,7 +409,7 @@ abstract class FogAdvancementWidgetTaskHintChildren(@Origin val widget: Advancem
     @Extension
     fun attachFogTaskHints(tab: AdvancementTab) {
         AdvancementsFogManager.Client.getTaskHintsFor(advancementNode.holder().id)?.forEachIndexed { index, hint ->
-            val childHolder = buildAdvancementHolder(AdvancementsFogHint.taskIdFor(widget.id, index)) {
+            val childHolder = buildAdvancementHolder(AdvancementsFogHint.taskIdFor(widget.advancementId, index)) {
                 parent(widget.advancement)
                 display(hint.icon, Component.empty(), Component.empty(), AdvancementType.TASK, false, false, false)
             }
