@@ -372,7 +372,7 @@ abstract class SuiteInstallerPackEntry(@Origin val entry: TransferableSelectionL
         x: Int, y: Int, u: Float, v: Float,
         width: Int, height: Int,
         textureWidth: Int, textureHeight: Int,
-    ): Boolean = !isMissingSuiteComponent
+    ) = !isMissingSuiteComponent
 
     @WrapWithCondition(
         method = ["extractContent"],

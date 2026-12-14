@@ -1,13 +1,9 @@
 package io.github.diskria.achievetodo.extensions
 
-import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.server.packs.repository.Pack
 import net.minecraft.server.packs.repository.PackCompatibility
 import net.minecraft.world.flag.FeatureFlagSet
-
-val Minecraft.scaledMouseX get() = mouseHandler.getScaledXPos(window).toInt()
-val Minecraft.scaledMouseY get() = mouseHandler.getScaledYPos(window).toInt()
 
 fun createPackMetadata(description: Component): Pack.Metadata =
     Pack.Metadata(description, PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), emptyList())

@@ -107,15 +107,16 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             val tab = hoveredInTab
             val hovered = hoveredWidget
             val clicked = clickedWidget
-            val listener = onClickListener
-            if (tab != null && hovered != null && clicked != null && listener != null && clicked === hovered) {
+            val onClick = onClickListener
+            clickedWidget = null
+            if (tab != null && hovered != null && clicked != null && onClick != null && clicked === hovered) {
                 if (Util.getMillis() - clickStartTimeMillis <= MAX_CLICK_DURATION_MS) {
-                    listener(clicked.advancementId).also {
-                        if (it) tab.resetHovered()
+                    if (onClick(clicked.advancementId)) {
+                        resetWidgetClick()
+                        tab.resetHovered()
                     }
                 }
             }
-            resetWidgetClick()
         }
         return op(event)
     }

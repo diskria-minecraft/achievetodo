@@ -258,12 +258,3 @@ inline fun <R> GuiGraphicsExtractor.withPreviousStratum(block: () -> R): R {
         }
     }
 }
-
-inline fun <R> GuiGraphicsExtractor.withNextStratum(block: () -> R): R {
-    nextStratum()
-    return try {
-        block()
-    } finally {
-        guiRenderState.previousStratum()
-    }
-}

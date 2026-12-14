@@ -4,7 +4,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.tags.BlockTags
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.item.ToolMaterial
 import net.minecraft.world.item.equipment.ArmorMaterial
@@ -60,5 +59,4 @@ val Item.isHumanoidChestplateArmor: Boolean
         return equipmentSlot.type == EquipmentSlot.Type.HUMANOID_ARMOR && equipmentSlot == EquipmentSlot.CHEST
     }
 
-val ItemStack.template get() = ItemStackTemplate.fromStack(this)
 val Item.template get() = ItemStackTemplate(this)

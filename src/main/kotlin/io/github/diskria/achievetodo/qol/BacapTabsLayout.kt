@@ -51,11 +51,11 @@ abstract class BacapTabsLayout {
     }
 }
 
-val BACAP_ROOT_ID = bacapId("bacap")
+val BACAP_TAB_ID = bacapId("bacap")
 
 private val FIXED_TAB_LAYOUT = mapOf(
     ABOVE to listOf(
-        BACAP_ROOT_ID,
+        BACAP_TAB_ID,
         bacapId("mining"),
         bacapId("building"),
         bacapId("farming"),
