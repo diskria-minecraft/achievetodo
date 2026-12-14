@@ -44,6 +44,15 @@ abstract class ScreenExtensions {
 
     @MappingName("setInitialFocus")
     @KShadow(PROTECTED)
+    abstract fun setInitialFocusInternal()
+
+    @Extension
+    fun setInitialFocus() {
+        setInitialFocusInternal()
+    }
+
+    @MappingName("setInitialFocus")
+    @KShadow(PROTECTED)
     abstract fun setInitialFocusInternal(target: GuiEventListener)
 
     @Extension

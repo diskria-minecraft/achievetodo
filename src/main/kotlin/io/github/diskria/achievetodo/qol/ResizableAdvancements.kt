@@ -146,7 +146,7 @@ abstract class ResizableAdvancementsScreen(@Origin private val screen: Advanceme
         return op(event)
     }
 
-    @WrapMethod(method = ["repositionElements()V"])
+    @WrapMethod(method = ["repositionElements"])
     fun updateLayout(op: Op<Unit>) {
         op()
         val presentTabs = tabs + screen.fogTabs

@@ -308,6 +308,7 @@ abstract class SearchableAdvancementsScreen(@Origin private val screen: Advancem
     fun activateSearchOnClick(event: MouseButtonEvent, doubleClick: Boolean, op: Op<Boolean>): Boolean {
         val editText = editText
         if (editText?.mouseClicked(event, doubleClick) == true) {
+            screen.focused = editText
             if (activeSearchMode == null && editText.value.isNotEmpty()) {
                 activeSearchMode = preferredSearchMode
             }
@@ -619,11 +620,12 @@ abstract class AdvancementsSearchGridModeScreen(@Origin private val screen: Adva
         if (!tab.isGridSearchResults) {
             return null
         }
-        return { clickedId ->
+        return AdvancementClickListener { clickedId ->
             if (screen.startFlashing(clickedId, AdvancementFlashingMode.FRAME)) {
                 screen.activeSearchMode = null
-                virtualTab.resetHovered()
+                return@AdvancementClickListener true
             }
+            return@AdvancementClickListener false
         }
     }
 
@@ -1026,11 +1028,11 @@ abstract class AdvancementsSearchCriteriaModeScreen(@Origin val screen: Advancem
         if (!node.isProgressible || node.isAbility) {
             return null
         }
-        return { clickedId ->
+        return AdvancementClickListener { clickedId ->
             screen.clearSearchQuery()
             screen.activeSearchMode = AdvancementsSearchMode.CRITERIA
-            selectedTab?.resetHovered()
             selectedCandidateIndex = candidates.indexOfFirstOrNull { (id) -> id == clickedId } ?: 0
+            return@AdvancementClickListener true
         }
     }
 

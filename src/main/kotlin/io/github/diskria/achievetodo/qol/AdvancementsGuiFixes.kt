@@ -22,11 +22,13 @@ import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType
 import net.minecraft.client.gui.screens.advancements.AdvancementTabType.*
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
+import net.minecraft.client.multiplayer.ClientAdvancements
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import org.objectweb.asm.Opcodes
@@ -38,7 +40,43 @@ import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
 @KMixin<AdvancementsScreen>(Side.Client)
-abstract class AdvancementsScreenFixes {
+abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsScreen) {
+
+    private var isRemoved = false
+    private var lastFocused: GuiEventListener? = null
+
+    @WrapMethod(method = ["init"])
+    fun resetRemovedStateOnInit(op: Op<Unit>) {
+        isRemoved = false
+        lastFocused = null
+        op()
+    }
+
+    @WrapMethod(method = ["removed"])
+    fun saveStateOnRemove(op: Op<Unit>) {
+        lastFocused = screen.focused
+        isRemoved = true
+        op()
+    }
+
+    @WrapMethod(method = ["repositionElements"])
+    fun restoreStateAfterReturn(op: Op<Unit>) {
+        op()
+        if (!isRemoved) return
+        isRemoved = false
+        advancements.setListener(screen)
+        selectedTab?.let { advancements.setSelectedTab(it.rootAdvancement, true) }
+        val widgetToFocus = lastFocused?.takeIf { it in screen.children() }
+        lastFocused = null
+        if (widgetToFocus != null) {
+            if (screen.focused === widgetToFocus && !widgetToFocus.isFocused) {
+                screen.focused = null
+            }
+            screen.focused = widgetToFocus
+        } else {
+            screen.setInitialFocus()
+        }
+    }
 
     @WrapOperation(
         method = ["mouseScrolled(DDDD)Z"],
@@ -88,6 +126,9 @@ abstract class AdvancementsScreenFixes {
 
     @KShadow(PRIVATE)
     abstract val selectedTab: AdvancementTab?
+
+    @KShadow(PRIVATE, FINAL)
+    abstract val advancements: ClientAdvancements
 }
 
 @KMixin<AdvancementTab>(Side.Client)

@@ -9,6 +9,7 @@ import io.github.diskria.achievetodo.extensions.getNode
 import io.github.diskria.achievetodo.extensions.invoke
 import io.github.diskria.achievetodo.utils.getWidget
 import io.github.diskria.achievetodo.utils.hovered
+import io.github.diskria.achievetodo.utils.resetHovered
 import io.github.diskria.lapis.annotations.*
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -18,10 +19,13 @@ import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.multiplayer.ClientAdvancements
 import net.minecraft.resources.Identifier
+import net.minecraft.util.Util
 import javax.lang.model.element.Modifier.FINAL
 import javax.lang.model.element.Modifier.PRIVATE
 
-typealias AdvancementClickListener = (id: Identifier) -> Unit
+fun interface AdvancementClickListener {
+    operator fun invoke(id: Identifier): Boolean
+}
 
 @KMixin<AdvancementsScreen>(Side.Client)
 abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScreen) {
@@ -32,13 +36,16 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     private var onClickListener: AdvancementClickListener? = null
     private var clickStartX = 0.0
     private var clickStartY = 0.0
+    private var clickStartTimeMillis = 0L
 
     @Extension
     fun onWidgetHovered(tab: AdvancementTab, widget: AdvancementWidget) {
         if (hoveredInTab === tab && hoveredWidget === widget) return
         val listener = with(screen) {
             val node = advancements.getNode(widget.advancementId) ?: return@with null
-            resolveGridSearchResultClickListener(tab) ?: resolveOpenCriteriaClickListener(node)
+            resolveGridSearchResultClickListener(tab)
+                ?: resolveOpenCriteriaClickListener(node)
+                ?: resolveOpenLinkClickListener(node)
         }
         if (listener != null) {
             hoveredInTab = tab
@@ -71,6 +78,7 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
             clickedWidget = hoveredWidget
             clickStartX = event.x
             clickStartY = event.y
+            clickStartTimeMillis = Util.getMillis()
         }
         return op(event, doubleClick)
     }
@@ -96,11 +104,16 @@ abstract class ClickableAdvancementsScreen(@Origin val screen: AdvancementsScree
     @WrapMethod(method = ["mouseReleased"])
     fun finalizeClick(event: MouseButtonEvent, op: Op<Boolean>): Boolean {
         if (event.isClickButton) {
+            val tab = hoveredInTab
             val hovered = hoveredWidget
             val clicked = clickedWidget
             val listener = onClickListener
-            if (hovered != null && clicked != null && listener != null && clicked === hovered) {
-                listener(clicked.advancementId)
+            if (tab != null && hovered != null && clicked != null && listener != null && clicked === hovered) {
+                if (Util.getMillis() - clickStartTimeMillis <= MAX_CLICK_DURATION_MS) {
+                    listener(clicked.advancementId).also {
+                        if (it) tab.resetHovered()
+                    }
+                }
             }
             resetWidgetClick()
         }
@@ -162,3 +175,4 @@ abstract class ClickableAdvancementTab {
 
 private val MouseButtonEvent.isClickButton get() = button() == InputConstants.MOUSE_BUTTON_LEFT
 private const val DRAG_THRESHOLD_SQ = 4.0 * 4.0
+private const val MAX_CLICK_DURATION_MS = 500L

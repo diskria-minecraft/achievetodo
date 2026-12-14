@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.phys.AABB
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.net.URI
 import kotlin.math.abs
 
 class AchieveToDoMod : ModInitializer {
@@ -46,6 +47,7 @@ class AchieveToDoMod : ModInitializer {
 
         const val NAME: String = "AchieveToDo"
         const val ID: String = "achievetodo"
+        val MODRINTH_PAGE = URI.create("https://modrinth.com/mod/achievetodo")
 
         const val COLOR_BLUE = 0x07C5FA
         const val COLOR_YELLOW = 0xFFFF00
