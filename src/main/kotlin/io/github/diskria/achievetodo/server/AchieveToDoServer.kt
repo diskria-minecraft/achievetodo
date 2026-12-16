@@ -4,11 +4,11 @@ import io.github.diskria.achievetodo.abilities.AbilityType
 import io.github.diskria.achievetodo.abilities.DimensionType
 import io.github.diskria.achievetodo.config.ModServerConfigManager
 import io.github.diskria.achievetodo.datagen.AbilitiesTabGenerator
-import io.github.diskria.achievetodo.landmarks.ServerLandmarksManager
+import io.github.diskria.achievetodo.features.advancements.TrackedAdvancement
+import io.github.diskria.achievetodo.features.advancements.fog.AdvancementsFogManager
+import io.github.diskria.achievetodo.features.bacap.suite.SuitePack
+import io.github.diskria.achievetodo.features.landmarks.ServerLandmarksManager
 import io.github.diskria.achievetodo.payloads.serverbound.DemystifyAbilityPayload
-import io.github.diskria.achievetodo.qol.AdvancementsFogManager
-import io.github.diskria.achievetodo.qol.TrackedAdvancement
-import io.github.diskria.achievetodo.suite.SuitePack
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.phys.AABB

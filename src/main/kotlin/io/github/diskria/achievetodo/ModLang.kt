@@ -1,8 +1,8 @@
 package io.github.diskria.achievetodo
 
-import io.github.diskria.achievetodo.qol.AdvancementsActionButton
-import io.github.diskria.achievetodo.qol.AdvancementsSearchMode
-import io.github.diskria.achievetodo.suite.SuiteComponent
+import io.github.diskria.achievetodo.features.advancements.search.AdvancementsActionButton
+import io.github.diskria.achievetodo.features.advancements.search.AdvancementsSearchMode
+import io.github.diskria.achievetodo.features.bacap.suite.SuiteComponent
 import net.minecraft.network.chat.Component.translatable
 
 object ModLang {

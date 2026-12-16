@@ -5,11 +5,11 @@ import io.github.diskria.achievetodo.abilities.AbilitiesHierarchyLayerType
 import io.github.diskria.achievetodo.abilities.AbilityType
 import io.github.diskria.achievetodo.abilities.DimensionType
 import io.github.diskria.achievetodo.abilities.Progressions
-import io.github.diskria.achievetodo.landmarks.Landmark
+import io.github.diskria.achievetodo.features.advancements.fog.AdvancementsFogManager
+import io.github.diskria.achievetodo.features.advancements.overrides.AdvancementOverridesManager
+import io.github.diskria.achievetodo.features.landmarks.Landmark
 import io.github.diskria.achievetodo.payloads.clientbound.*
 import io.github.diskria.achievetodo.payloads.serverbound.DemystifyAbilityPayload.Client.send
-import io.github.diskria.achievetodo.qol.AdvancementOverridesManager
-import io.github.diskria.achievetodo.qol.AdvancementsFogManager
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents

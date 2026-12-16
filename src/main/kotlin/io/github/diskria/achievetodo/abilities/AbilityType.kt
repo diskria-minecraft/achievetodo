@@ -7,7 +7,7 @@ import io.github.diskria.achievetodo.client.gui.UnlockedToastType
 import io.github.diskria.achievetodo.extensions.armorMaterial
 import io.github.diskria.achievetodo.extensions.immutable
 import io.github.diskria.achievetodo.extensions.isAbility
-import io.github.diskria.achievetodo.landmarks.LandmarkType
+import io.github.diskria.achievetodo.features.landmarks.LandmarkType
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
 import net.minecraft.advancements.AdvancementNode

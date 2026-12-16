@@ -10,7 +10,7 @@ import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.Return
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.suite.onModServerConfigChanged
+import io.github.diskria.achievetodo.features.bacap.suite.onModServerConfigChanged
 import io.github.diskria.lapis.annotations.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
