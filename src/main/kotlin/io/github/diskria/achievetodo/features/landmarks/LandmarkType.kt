@@ -63,7 +63,7 @@ enum class LandmarkType(
         SHIPWRECK,
         SHIPWRECK_BEACHED,
     ),
-    OCEAN_RUIN(
+    OCEAN_RUINS(
         OCEAN_RUIN_COLD,
         OCEAN_RUIN_WARM,
     ),

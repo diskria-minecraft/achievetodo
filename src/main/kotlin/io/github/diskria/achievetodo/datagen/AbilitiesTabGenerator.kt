@@ -64,7 +64,7 @@ class AbilitiesTabGenerator(
         val futures = mutableListOf<CompletableFuture<*>>()
         val rootHolder = buildAdvancementHolder(TAB_ID) {
             rootDisplay(
-                name = Component.literal(AchieveToDoMod.NAME),
+                name = AchieveToDoMod.COLORED_NAME,
                 description = ModLang.abilitiesTabRootDescription,
                 icon = Items.BARRIER.template,
                 background = Blocks.PACKED_ICE_BRICKS,
@@ -83,7 +83,7 @@ class AbilitiesTabGenerator(
                 display(
                     /* icon = */ ability.icon ?: error("Unexpected icon for ability '${ability.id}'."),
                     /* title = */ ability.title,
-                    /* description = */ ability.description,
+                    /* description = */ ability.description.copy().withStyle(DesignCodePalette.TEXT_COLOR),
                     /* frame = */ AdvancementType.TASK,
                     /* showToast = */ true,
                     /* announceChat = */ false,

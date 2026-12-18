@@ -86,7 +86,7 @@ enum class AbilityType(
     USE_WATER_BUCKET(UnlockedToastType.ACTION, ACTIONS, Items.WATER_BUCKET),
     EAT_MUTTON(UnlockedToastType.FOOD, FOOD, item = Items.MUTTON),
     THROW_SNOWBALL(UnlockedToastType.ITEM, ACTIONS, Items.SNOWBALL),
-    INTERACT_INSIDE_OCEAN_RUIN(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.OCEAN_RUIN),
+    INTERACT_INSIDE_OCEAN_RUIN(UnlockedToastType.LANDMARK, LANDMARK, landmark = LandmarkType.OCEAN_RUINS),
     EQUIP_LEATHER_ARMOR(UnlockedToastType.EQUIPMENT, UPGRADE, armorMaterial = ArmorMaterials.LEATHER),
     EAT_PUFFERFISH(UnlockedToastType.FOOD, FOOD, item = Items.PUFFERFISH),
     OPEN_FENCE_GATE(UnlockedToastType.ACTION, ACTIONS, Items.PALE_OAK_FENCE_GATE),
@@ -258,7 +258,7 @@ enum class AbilityType(
                 LandmarkType.ABANDONED_CAMPS -> Items.CUSHION.white
                 LandmarkType.BURIED_TREASURE -> Items.SAND
                 LandmarkType.SHIPWRECKS -> Items.OAK_PLANKS
-                LandmarkType.OCEAN_RUIN -> Items.SEA_LANTERN
+                LandmarkType.OCEAN_RUINS -> Items.SEA_LANTERN
                 LandmarkType.OCEAN_MONUMENT -> Items.PRISMARINE
                 LandmarkType.MONSTER_ROOM -> Items.SPAWNER
                 LandmarkType.MINESHAFTS -> Items.RAIL

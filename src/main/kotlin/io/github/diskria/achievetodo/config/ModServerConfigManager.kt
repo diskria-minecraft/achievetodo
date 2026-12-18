@@ -98,7 +98,7 @@ abstract class ModServerConfigTabInjector(@Origin val screen: CreateWorldScreen)
             target = $$"Lnet/minecraft/client/gui/components/tabs/MenuTabBar$Builder;build()Lnet/minecraft/client/gui/components/tabs/MenuTabBar;"
         )]
     )
-    fun CreateWorldScreen.injectModServerConfigTab(barBuilder: MenuTabBar.Builder, op: Op<MenuTabBar>): MenuTabBar {
+    fun CreateWorldScreen.attachModServerConfigTab(barBuilder: MenuTabBar.Builder, op: Op<MenuTabBar>): MenuTabBar {
         barBuilder.addTab(AchieveToDoMod.COLORED_NAME, ModServerConfigTab(uiState))
         val bar = op(barBuilder)
         GridLayoutsHeightFix.apply(bar.tabs.mapNotNull { (it as? GridLayoutTab)?.layout as? GridLayout })

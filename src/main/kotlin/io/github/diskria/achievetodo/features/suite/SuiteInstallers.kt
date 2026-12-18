@@ -32,7 +32,6 @@ import net.minecraft.util.Util
 import org.objectweb.asm.Opcodes
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Coerce
-import java.net.URI
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.util.function.Consumer
@@ -70,7 +69,7 @@ object SuiteInstallers {
                     }
 
                     is SuiteComponent.Download.Mediafire -> {
-                        appendLine("Open browser and download file (AD): ${download.pageUrl}")
+                        appendLine("Open browser and download file (AD): ${download.page}")
                         appendLine("Unzip it and rename the inner file to: ${component.fileName}")
                     }
                 }
@@ -129,7 +128,7 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
         op: Op<PackSelectionModel>
     ) = op(onListChanged, iconGetter, repository, output).apply {
         onInstallClicked = { component ->
-            ConfirmLinkScreen.confirmLinkNow(screen, URI.create(component.download.pageUrl))
+            ConfirmLinkScreen.confirmLinkNow(screen, component.download.page)
         }
     }
 
@@ -218,7 +217,7 @@ abstract class SuiteInstallerScreen(@Origin val screen: PackSelectionScreen) {
             opcode = Opcodes.PUTFIELD
         )]
     )
-    fun keepBackButtonActive(button: Button, active: Boolean): Boolean = !isSuiteInstallerScreen
+    fun keepBackButtonActive(button: Button, active: Boolean) = !isSuiteInstallerScreen
 
     @WrapMethod(method = ["populateLists"])
     fun updateDoneButtonActive(transferredEntry: PackSelectionModel.EntryBase?, op: Op<Unit>) {
