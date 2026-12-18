@@ -2,7 +2,7 @@ package io.github.diskria.achievetodo
 
 import io.github.diskria.achievetodo.features.advancements.search.AdvancementsActionButton
 import io.github.diskria.achievetodo.features.advancements.search.AdvancementsSearchMode
-import io.github.diskria.achievetodo.features.bacap.suite.SuiteComponent
+import io.github.diskria.achievetodo.features.suite.SuiteComponent
 import net.minecraft.network.chat.Component.translatable
 
 object ModLang {

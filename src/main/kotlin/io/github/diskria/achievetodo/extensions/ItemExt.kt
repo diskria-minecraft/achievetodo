@@ -35,7 +35,7 @@ val Item.toolMaterial: ToolMaterial?
         val tool = components()[DataComponents.TOOL] ?: return null
         val deniesDropsRule = tool.rules.find { it.correctForDrops.getOrNull() == false } ?: return null
         val tagKey = deniesDropsRule.blocks.unwrapKey().getOrNull() ?: return null
-        return toolMaterials.firstOrNull { it.incorrectBlocksForDrops() == tagKey }
+        return toolMaterials.find { it.incorrectBlocksForDrops() == tagKey }
     }
 
 val Item.isPickaxe: Boolean
@@ -50,7 +50,7 @@ val Item.armorMaterial: ArmorMaterial?
     get() {
         val repairable = components()[DataComponents.REPAIRABLE] ?: return null
         val tagKey = repairable.items.unwrapKey().getOrNull() ?: return null
-        return armorMaterials.firstOrNull { it.repairIngredient == tagKey }
+        return armorMaterials.find { it.repairIngredient == tagKey }
     }
 
 val Item.isHumanoidChestplateArmor: Boolean

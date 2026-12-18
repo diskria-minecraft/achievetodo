@@ -11,7 +11,8 @@ import io.github.diskria.achievetodo.extensions.Op
 import io.github.diskria.achievetodo.extensions.advancementId
 import io.github.diskria.achievetodo.extensions.id
 import io.github.diskria.achievetodo.extensions.invoke
-import io.github.diskria.achievetodo.features.advancements.AdvancementsScreenTexture
+import io.github.diskria.achievetodo.features.advancements.AdvancementsScreenTexture.Tree
+import io.github.diskria.achievetodo.features.advancements.AdvancementsScreenTexture.Widget
 import io.github.diskria.achievetodo.features.advancements.frameSpritePadH
 import io.github.diskria.achievetodo.features.advancements.frameSpritePadV
 import io.github.diskria.achievetodo.features.advancements.resize.treeHeight
@@ -84,7 +85,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
 
     @Extension
     fun getWidgetFor(advancementId: Identifier): AdvancementWidget? =
-        widgets.entries.firstOrNull { (advancement, _) -> advancement.id == advancementId }?.value
+        widgets.entries.find { (advancement, _) -> advancement.id == advancementId }?.value
 
     @Extension
     fun saveScroll() {
@@ -92,9 +93,9 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         val x = scrollX.takeIf { tab.canScrollHorizontally() }
         val y = scrollY.takeIf { tab.canScrollVertically() }
         if (x != null || y != null) {
-            AdvancementsScreenFixes.savedScrolls[tab.id] = x to y
+            lastScrollPositions[tab.id] = x to y
         } else {
-            AdvancementsScreenFixes.savedScrolls.remove(tab.id)
+            lastScrollPositions.remove(tab.id)
         }
     }
 
@@ -143,9 +144,9 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         val wasCentered = centered
         op()
         if (!wasCentered && centered) {
-            AdvancementsScreenFixes.savedScrolls[tab.id]?.let { (savedX, savedY) ->
-                if (savedX != null && tab.canScrollHorizontally()) scrollX = savedX
-                if (savedY != null && tab.canScrollVertically()) scrollY = savedY
+            lastScrollPositions[tab.id]?.let { (x, y) ->
+                if (x != null && tab.canScrollHorizontally()) scrollX = x
+                if (y != null && tab.canScrollVertically()) scrollY = y
             }
         }
         wasHoveredId?.let { id ->
@@ -176,10 +177,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMinX(minX: Int, x0: Int, op: Op<Int>) =
-        op(
-            minX,
-            widget.x + AdvancementsScreenTexture.Widget.TitleBox.CAP_WIDTH + widget.frameSpritePadH - AdvancementsScreenTexture.Tree.PADDING
-        )
+        op(minX, widget.x + Widget.TitleBox.CAP_WIDTH + widget.frameSpritePadH - Tree.PADDING)
 
     @WrapOperation(
         method = ["addWidget"],
@@ -189,10 +187,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMaxX(maxX: Int, x1: Int, op: Op<Int>) =
-        op(
-            maxX,
-            widget.x + AdvancementsScreenTexture.Widget.TitleBox.CAP_WIDTH + AdvancementsScreenTexture.Widget.FRAME_SIZE - widget.frameSpritePadH + AdvancementsScreenTexture.Tree.PADDING
-        )
+        op(maxX, widget.x + Widget.TitleBox.CAP_WIDTH + Widget.FRAME_SIZE - widget.frameSpritePadH + Tree.PADDING)
 
     @WrapOperation(
         method = ["addWidget"],
@@ -202,7 +197,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMinY(minY: Int, y0: Int, op: Op<Int>) =
-        op(minY, widget.y + widget.frameSpritePadV - AdvancementsScreenTexture.Tree.PADDING)
+        op(minY, widget.y + widget.frameSpritePadV - Tree.PADDING)
 
     @WrapOperation(
         method = ["addWidget"],
@@ -212,10 +207,7 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
         @Local(argsOnly = true, name = ["widget"]) widget: AdvancementWidget,
     )
     fun fixVisualMaxY(maxY: Int, y1: Int, op: Op<Int>) =
-        op(
-            maxY,
-            widget.y + AdvancementsScreenTexture.Widget.FRAME_SIZE - widget.frameSpritePadV + AdvancementsScreenTexture.Tree.PADDING
-        )
+        op(maxY, widget.y + Widget.FRAME_SIZE - widget.frameSpritePadV + Tree.PADDING)
 
     @WrapWithCondition(
         method = ["extractTab"],
@@ -311,3 +303,5 @@ abstract class AdvancementTabFixes(@Origin val tab: AdvancementTab) {
     @KShadow(PUBLIC)
     abstract fun scrollBy(dx: Double, dy: Double)
 }
+
+private val lastScrollPositions = mutableMapOf<Identifier, Pair<Double?, Double?>>()

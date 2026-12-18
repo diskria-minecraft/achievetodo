@@ -137,13 +137,13 @@ abstract class SearchGridModeResultsHolder(@Origin private val screen: Advanceme
         var x = 0
         var y = 0
         searchResults.forEach { (id, node, display, progress) ->
-            val originalAdvancement = node.advancement()
+            val source = node.advancement()
             val childHolder = buildAdvancementHolder(id) {
                 parent(parentNode.holder())
                 display(display)
-                rewards(originalAdvancement.rewards)
-                originalAdvancement.criteria.forEach { (name, criterion) -> addCriterion(name, criterion) }
-                requirements(originalAdvancement.requirements)
+                source.criteria.forEach { (name, criterion) -> addCriterion(name, criterion) }
+                requirements(source.requirements)
+                rewards(source.rewards)
             }
             val childNode = parentNode.child(childHolder) { setLocation(x.toFloat(), y.toFloat()) }
             virtualTab.addWidget(childNode) { setProgress(progress) }

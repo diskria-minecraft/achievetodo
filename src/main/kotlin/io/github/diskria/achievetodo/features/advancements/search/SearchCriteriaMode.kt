@@ -72,7 +72,6 @@ abstract class SearchCriteriaMode(@Origin val screen: AdvancementsScreen) {
         graphics.pose().translate(screen.treeLeft.toFloat(), screen.treeTop.toFloat())
         val centerWidget = getWidgetFor(selected)
         centerWidget.extractHover(graphics, 0, 0, 0.0f, screen.treeLeft, screen.treeTop, screen.width)
-
         graphics.pose().popMatrix()
         graphics.disableScissor()
     }

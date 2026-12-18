@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap
+package io.github.diskria.achievetodo.features.scoreboard
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue
 import com.llamalad7.mixinextras.injector.ModifyReturnValue
@@ -78,15 +78,15 @@ abstract class BacapScoreboardEntityBelowNameCustomizer {
 @KMixin<ReadOnlyScoreInfo>(Side.Client)
 interface BacapPlayerNameScoreFormatRespecter {
     @WrapMethod(method = ["formatValue"])
-    fun ReadOnlyScoreInfo.respectBacapScoreFormat(defaultFormat: NumberFormat, op: Op<MutableComponent>) =
-        if (defaultFormat === BacapScoreFormat) defaultFormat.format(value()) else op(defaultFormat)
+    fun ReadOnlyScoreInfo.respectBacapScoreFormat(format: NumberFormat, op: Op<MutableComponent>): MutableComponent =
+        if (format === BacapScoreFormat) format.format(value()) else op(format)
 }
 
 @KMixin<PlayerScoreEntry>(Side.Client)
 abstract class BacapSidebarScoreFormatRespecter {
     @WrapMethod(method = ["formatValue"])
-    fun PlayerScoreEntry.respectBacapScoreFormat(defaultFormat: NumberFormat, op: Op<MutableComponent>) =
-        if (defaultFormat === BacapScoreFormat) BacapScoreFormat.format(value()) else op(defaultFormat)
+    fun PlayerScoreEntry.respectBacapScoreFormat(format: NumberFormat, op: Op<MutableComponent>): MutableComponent =
+        if (format === BacapScoreFormat) BacapScoreFormat.format(value()) else op(format)
 }
 
 @KMixin<AdvancementProgress>(Side.Client)

@@ -39,12 +39,12 @@ abstract class SidebarHoverSupport {
     ) {
         op(graphics, font, text, x, y, color, dropShadow)
         if (minecraft.gui.screen() !is ChatScreen) return
-        val hoverText = (text.style.hoverEvent as? HoverEvent.ShowText)?.value ?: return
+        val tooltipText = (text.style.hoverEvent as? HoverEvent.ShowText)?.value ?: return
         val mouseX = graphics.mouseX()
         val mouseY = graphics.mouseY()
         val isHovered = mouseX in x..<(x + font.width(text)) && mouseY in y..<(y + font.lineHeight)
         if (!isHovered) return
-        graphics.setTooltipForNextFrame(font, hoverText, mouseX, mouseY)
+        graphics.setTooltipForNextFrame(font, tooltipText, mouseX, mouseY)
     }
 
     @KShadow(PRIVATE, FINAL)

@@ -14,7 +14,8 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import kotlin.jvm.optionals.getOrNull
 
-val AdvancementNode.isDisplayable get() = advancement().display.isPresent
+val AdvancementHolder.isDisplayable get() = value.display.isPresent
+val AdvancementNode.isDisplayable get() = holder().isDisplayable
 val AdvancementNode.visibleDisplay get() = advancement().display.getOrNull()
 val AdvancementNode.isAbility get() = holder().id.namespace == AbilitiesTabGenerator.ID_NAMESPACE
 val AdvancementNode.isProgressible get() = advancement().requirements.size() > 1

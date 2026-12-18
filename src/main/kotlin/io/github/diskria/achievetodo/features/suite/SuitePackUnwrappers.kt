@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap.suite
+package io.github.diskria.achievetodo.features.suite
 
 import com.google.common.collect.ImmutableList
 import com.llamalad7.mixinextras.injector.ModifyReturnValue

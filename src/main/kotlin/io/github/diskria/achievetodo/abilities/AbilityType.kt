@@ -5,7 +5,6 @@ import io.github.diskria.achievetodo.client.AchieveToDoClient
 import io.github.diskria.achievetodo.client.gui.DesignCodePalette
 import io.github.diskria.achievetodo.client.gui.UnlockedToastType
 import io.github.diskria.achievetodo.extensions.armorMaterial
-import io.github.diskria.achievetodo.extensions.immutable
 import io.github.diskria.achievetodo.extensions.isAbility
 import io.github.diskria.achievetodo.features.landmarks.LandmarkType
 import net.fabricmc.loader.api.FabricLoader
@@ -13,7 +12,6 @@ import net.minecraft.ChatFormatting
 import net.minecraft.advancements.AdvancementNode
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.resources.ResourceKey
 import net.minecraft.util.ByIdMap
@@ -192,17 +190,17 @@ enum class AbilityType(
     OPEN_ENCHANTING_TABLE(UnlockedToastType.BLOCK, BLOCKS, block = Blocks.ENCHANTING_TABLE);
 
     fun buildUnlockProgressMessage(leftCount: Int): Component =
-        buildLockedMessagePrefix()
+        buildLockedMessagePrefix().copy()
             .append(AchieveToDoClient.translate("ability.left_to_unlock", leftCount))
             .withStyle(DesignCodePalette.TEXT_COLOR)
 
     fun buildPermanentlyLockedMessage(): Component =
-        buildLockedMessagePrefix()
+        buildLockedMessagePrefix().copy()
             .append(AchieveToDoClient.translate("ability.permanently_locked"))
             .withStyle(ChatFormatting.RED)
 
-    private fun buildLockedMessagePrefix(): MutableComponent =
-        AchieveToDoClient.translate("ability.$id.locked_message")
+    private fun buildLockedMessagePrefix(): Component =
+        AchieveToDoClient.translate("ability.$id.locked_message").copy()
             .append("." + (if (FabricLoader.getInstance().isModLoaded("multilineactionbar")) "\n" else " "))
 
     val id: String = name.lowercase()
@@ -276,8 +274,8 @@ enum class AbilityType(
             else -> null
         }
 
-    val title = AchieveToDoClient.translate("ability.$id.name").immutable()
-    val description = AchieveToDoClient.translate("ability.$id.description").immutable()
+    val title = AchieveToDoClient.translate("ability.$id.name")
+    val description = AchieveToDoClient.translate("ability.$id.description")
 
     val chaosTemperature: Int
         get() = when (this) {

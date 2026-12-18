@@ -3,7 +3,7 @@ package io.github.diskria.achievetodo.features.advancements.clicks
 import io.github.diskria.achievetodo.AchieveToDoMod
 import io.github.diskria.achievetodo.datagen.AbilitiesTabGenerator
 import io.github.diskria.achievetodo.features.advancements.BacapAdvancements
-import io.github.diskria.achievetodo.features.bacap.suite.BacCorePack
+import io.github.diskria.achievetodo.features.suite.BacCorePack
 import io.github.diskria.lapis.annotations.Extension
 import io.github.diskria.lapis.annotations.KMixin
 import io.github.diskria.lapis.annotations.Origin

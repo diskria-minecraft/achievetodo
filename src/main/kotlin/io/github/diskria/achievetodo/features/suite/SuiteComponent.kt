@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap.suite
+package io.github.diskria.achievetodo.features.suite
 
 import io.github.diskria.achievetodo.ModLang
 import io.github.diskria.achievetodo.extensions.createPackMetadata

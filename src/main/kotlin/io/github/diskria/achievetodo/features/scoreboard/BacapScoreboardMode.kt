@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap
+package io.github.diskria.achievetodo.features.scoreboard
 
 import io.github.diskria.achievetodo.BacapLang
 import io.github.diskria.achievetodo.VanillaLang

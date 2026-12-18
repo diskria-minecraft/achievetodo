@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap.suite
+package io.github.diskria.achievetodo.features.suite
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import io.github.diskria.achievetodo.AchieveToDoMod
@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.packs.PackLocationInfo
 import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.PackType
@@ -38,7 +37,7 @@ object SuitePack {
         ResourceLoader.registerBuiltinPack(id, modContainer, coloredName, PackActivationType.ALWAYS_ENABLED)
     }
 
-    fun buildDescription(): MutableComponent {
+    fun buildDescription(): Component {
         val supportedList = buildList {
             add(VanillaLang.hardcoreGameMode.withStyle(BacCorePack.HARDCORE.color))
             addAll(BacCompatiblePack.ALL.map { Component.literal(it.main.name).withStyle(it.main.color) })

@@ -16,7 +16,7 @@ enum class UnlockedToastType {
     LANDMARK;
 
     val toastTitle: Component
-        get() = AchieveToDoClient.translate("ability_unlocked_toast.$id").append("!")
+        get() = AchieveToDoClient.translate("ability_unlocked_toast.$id").copy().append("!")
 
     private val id: String get() = name.lowercase()
 }

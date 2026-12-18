@@ -1,4 +1,4 @@
-package io.github.diskria.achievetodo.features.bacap.suite
+package io.github.diskria.achievetodo.features.suite
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition

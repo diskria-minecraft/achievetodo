@@ -15,7 +15,6 @@ import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.phys.AABB
 
 class AchieveToDoClient : ClientModInitializer {
@@ -97,7 +96,7 @@ class AchieveToDoClient : ClientModInitializer {
         fun getTrackedAdvancementProgress(advancementId: String): Int =
             trackedAdvancementProgresses.getOrDefault(advancementId, 0)
 
-        fun translate(keySuffix: String, vararg args: Any): MutableComponent =
+        fun translate(keySuffix: String, vararg args: Any): Component =
             Component.translatable("${ID}.$keySuffix", *args)
 
         fun isAbilityLocked(ability: AbilityType): Boolean =

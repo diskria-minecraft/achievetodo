@@ -22,7 +22,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.screens.advancements.AdvancementTab
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.multiplayer.ClientAdvancements
-import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import org.spongepowered.asm.mixin.injection.At
 import javax.lang.model.element.Modifier
@@ -90,19 +89,18 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
         return tabs.sortedWith(compareBy<AdvancementTab> { it === selected }.thenBy { it.type.isVertical })
     }
 
-    @WrapOperation(
-        method = ["init", "onAdvancementsUpdated"],
-        at = [At(value = "INVOKE:LAST", target = "Ljava/util/Iterator;next()Ljava/lang/Object;")]
-    )
-    fun pickFirstTabOnFallback(iterator: Iterator<AdvancementTab>, op: Op<Any>): Any =
-        tabs.values.firstOrNull { it.id == lastSelectedTabId }
-            ?: iterator.asSequence().minWith(compareBy({ it.type.ordinal }, { it.index }))
-
     @WrapMethod(method = ["onSelectedTabChanged"])
     fun rememberSelectedTab(selectedTab: AdvancementHolder?, op: Op<Unit>) {
         op(selectedTab)
         selectedTab?.let { lastSelectedTabId = it.id }
     }
+
+    @WrapOperation(
+        method = ["init", "onAdvancementsUpdated"],
+        at = [At(value = "INVOKE:LAST", target = "Ljava/util/Iterator;next()Ljava/lang/Object;")]
+    )
+    fun restoreSelectedTab(iterator: Iterator<AdvancementTab>, op: Op<Any>): Any =
+        tabs.values.find { it.id == lastSelectedTabId } ?: tabs.values.find { it.id == defaultTabId } ?: op(iterator)
 
     @WrapMethod(method = ["extractRenderState"])
     fun extractPixelPerfectCursor(graphics: GuiGraphicsExtractor, op: Op<Unit>) {
@@ -127,7 +125,7 @@ abstract class AdvancementsScreenFixes(@Origin private val screen: AdvancementsS
     abstract val advancements: ClientAdvancements
 
     companion object {
-        var lastSelectedTabId = AbilitiesTabGenerator.TAB_ID
-        val savedScrolls = mutableMapOf<Identifier, Pair<Double?, Double?>>()
+        private val defaultTabId = AbilitiesTabGenerator.TAB_ID
+        private var lastSelectedTabId = defaultTabId
     }
 }

@@ -15,7 +15,7 @@ import io.github.diskria.achievetodo.extensions.buildAdvancementHolder
 import io.github.diskria.achievetodo.extensions.rootDisplay
 import io.github.diskria.achievetodo.extensions.template
 import io.github.diskria.achievetodo.extensions.withFooterStyle
-import io.github.diskria.achievetodo.features.advancements.flashing.FlashClickEvent
+import io.github.diskria.achievetodo.features.advancements.flashing.withAdvancementLink
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
 import net.minecraft.advancements.Advancement
 import net.minecraft.advancements.AdvancementRewards
@@ -29,7 +29,10 @@ import net.minecraft.core.registries.Registries
 import net.minecraft.data.CachedOutput
 import net.minecraft.data.DataProvider
 import net.minecraft.data.PackOutput
-import net.minecraft.network.chat.*
+import net.minecraft.network.chat.CommonComponents
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.RegistryOps
 import net.minecraft.util.Util
@@ -104,18 +107,13 @@ class AbilitiesTabGenerator(
     private fun generateRewardFunction(ability: AbilityType, id: Identifier): CompletableFuture<*> {
         val color = DesignCodePalette.TEXT_COLOR
         val coloredTitle = ability.title.copy().withStyle(color)
-        val title = coloredTitle.copy().withStyle {
-            val tooltipText = Component.empty()
-                .append(coloredTitle)
-                .append(CommonComponents.NEW_LINE)
-                .append(ability.description.copy().withStyle(color))
-                .append(CommonComponents.NEW_LINE)
-                .append(BacapLang.formatTab(AchieveToDoMod.NAME).withFooterStyle())
-                .append(FlashClickEvent.clickableTip)
-            val showTooltip = HoverEvent.ShowText(tooltipText)
-            val flashAdvancement = requireNotNull(FlashClickEvent.create(id))
-            it.withHoverEvent(showTooltip).withClickEvent(flashAdvancement)
-        }
+        val bacapLikeTooltipText = Component.empty()
+            .append(coloredTitle)
+            .append(CommonComponents.NEW_LINE)
+            .append(ability.description.copy().withStyle(color))
+            .append(CommonComponents.NEW_LINE)
+            .append(BacapLang.formatTab(AchieveToDoMod.NAME).withFooterStyle())
+        val title = coloredTitle.withAdvancementLink(id, bacapLikeTooltipText)
         val atSelf = EntitySelector.COMPILABLE_CODEC.parse(
             JsonOps.INSTANCE, JsonPrimitive(EntitySelectors.SELF)
         ).getOrThrow()
